@@ -3,6 +3,8 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
+
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -16,3 +18,10 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 // for logout 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
+// All profile routes need a valid token
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/profiles', [ProfileController::class, 'index']);
+    Route::post('/profiles', [ProfileController::class, 'store']);
+    Route::put('/profiles/{id}', [ProfileController::class, 'update']);
+});

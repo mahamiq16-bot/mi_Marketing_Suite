@@ -15,27 +15,32 @@ class GeneratedContent extends Model
         'is_cached',
     ];
 
-    // The owner of this result
+    // Read is_cached as true/false, not 0/1
+    protected function casts(): array
+    {
+        return [
+            'is_cached' => 'boolean',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    // The profile it was generated for
     public function businessProfile()
     {
         return $this->belongsTo(BusinessProfile::class);
     }
 
-    // Which of the 5 content types it is
     public function contentType()
     {
         return $this->belongsTo(ContentType::class);
     }
 
-    // A saved result can have a cache entry
+    // One saved result has at most one cache entry (hasOne, as in the diagram)
     public function contentCache()
     {
-        return $this->hasMany(ContentCache::class);
+        return $this->hasOne(ContentCache::class);
     }
 }

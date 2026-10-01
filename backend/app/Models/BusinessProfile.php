@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class BusinessProfile extends Model
 {
-    // Columns that may be saved from a request
     protected $fillable = [
         'user_id',
         'business_name',
@@ -17,19 +16,24 @@ class BusinessProfile extends Model
         'description',
     ];
 
-    // Each profile belongs to one user
+    // Always show the budget with 2 decimals, like "500.00"
+    protected function casts(): array
+    {
+        return [
+            'monthly_budget' => 'decimal:2',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    // One profile has many generated results
     public function generatedContents()
     {
         return $this->hasMany(GeneratedContent::class);
     }
 
-    // One profile has many cache entries
     public function contentCache()
     {
         return $this->hasMany(ContentCache::class);

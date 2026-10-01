@@ -28,4 +28,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profiles/{id}', [ProfileController::class, 'update']);
     Route::post('/generate', [ContentController::class, 'generate']);    
     Route::get('/history', [ContentController::class, 'history']);
+    Route::put('/content/{id}', [ContentController::class, 'update']);
 });

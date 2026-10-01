@@ -80,4 +80,25 @@ class ContentController extends Controller
             ->get();
 
         return response()->json($items);
-    }}
+   
+        }
+        
+            // Edit the text of one saved item, only if it belongs to the logged-in user
+    public function update(Request $request, $id): JsonResponse
+    {
+        $data = $request->validate([
+            'output_text' => 'required|string',
+        ]);
+
+        // Searching inside the user's own content gives 404 for someone else's
+        $content = $request->user()->generatedContents()->findOrFail($id);
+
+        $content->update($data);
+
+        // Edited text must not be handed out later as a cached AI answer
+        ContentCache::where('generated_content_id', $content->id)->delete();
+
+        return response()->json($content);
+    }
+    
+    }

@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ContentCache;
+use App\Models\ContentType;
+use App\Services\OpenAIService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ContentController extends Controller
+{
+    public function generate(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'business_profile_id' => 'required|integer',
+            'content_type' => 'required|string|exists:content_types,slug',
+        ]);
+
+        // Searching inside the user's own profiles gives 404 for someone else's
+        $profile = $request->user()->businessProfiles()->findOrFail($data['business_profile_id']);
+
+        $type = ContentType::where('slug', $data['content_type'])->firstOrFail();
+
+        $ai = new OpenAIService;
+        $built = $ai->buildPrompt($profile, $type);
+
+        // Same mode, type and prompt always give the same fingerprint
+        $hash = hash('sha256', config('ai.mode') . '|' . $type->id . '|' . $built['prompt']);
+
+        $cached = ContentCache::where('prompt_hash', $hash)->first();
+
+        if ($cached) {
+            // No AI call, so no cost
+            $cached->increment('hit_count');
+
+            $content = $request->user()->generatedContents()->create([
+                'business_profile_id' => $profile->id,
+                'content_type_id' => $type->id,
+                'prompt_input' => $built['prompt'],
+                'output_text' => $cached->generatedContent->output_text,
+                'is_cached' => true,
+            ]);
+
+            return response()->json(['content' => $content, 'from_cache' => true]);
+        }
+
+        try {
+            $text = $ai->generate($built['prompt'], $built['token_limit']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        }
+
+                $content = $request->user()->generatedContents()->create([
+            'business_profile_id' => $profile->id,
+            'content_type_id' => $type->id,
+            'prompt_input' => $built['prompt'],
+            'output_text' => $text,
+            'is_cached' => false,
+        ]);
+       
+
+        // Remember this fingerprint; no expiry for now
+        ContentCache::create([
+            'business_profile_id' => $profile->id,
+            'content_type_id' => $type->id,
+            'prompt_hash' => $hash,
+            'generated_content_id' => $content->id,
+            'cached_at' => now(),
+        ]);
+
+        return response()->json(['content' => $content, 'from_cache' => false], 201);
+    }
+}

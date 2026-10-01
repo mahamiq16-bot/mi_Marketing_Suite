@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ContentController;
 
 
+
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
@@ -25,6 +26,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profiles', [ProfileController::class, 'index']);
     Route::post('/profiles', [ProfileController::class, 'store']);
     Route::put('/profiles/{id}', [ProfileController::class, 'update']);
-
     Route::post('/generate', [ContentController::class, 'generate']);    
+    Route::get('/history', [ContentController::class, 'history']);
 });

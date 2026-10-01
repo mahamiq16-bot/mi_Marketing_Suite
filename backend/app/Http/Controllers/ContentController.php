@@ -71,4 +71,13 @@ class ContentController extends Controller
 
         return response()->json(['content' => $content, 'from_cache' => false], 201);
     }
-}
+    // List the logged-in user's saved content, newest first
+    public function history(Request $request): JsonResponse
+    {
+        $items = $request->user()->generatedContents()
+            ->with('contentType')
+            ->latest()
+            ->get();
+
+        return response()->json($items);
+    }}

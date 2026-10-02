@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
@@ -6,10 +6,18 @@ import './App.css'
 
 function App() {
   const [count, setCount] = useState(0)
+  const [apiStatus, setApiStatus] = useState('Checking API...')
+
+  useEffect(() => {
+    fetch('/api/ping')
+      .then((res) => res.json())
+      .then((data) => setApiStatus(`${data.app}: ${data.status}`))
+      .catch(() => setApiStatus('API not reachable'))
+  }, [])
 
   return (
     <>
-      <div className="bg-yellow-200 text-blue-700 text-3xl font-bold p-4">Tailwind is working!</div>
+      <div className="bg-yellow-200 text-blue-700 text-3xl font-bold p-4">{apiStatus}</div>
       <section id="center">
         <div className="hero">
           <img src={heroImg} className="base" width="170" height="179" alt="" />

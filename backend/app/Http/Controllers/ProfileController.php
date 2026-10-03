@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BusinessProfile;
+use App\Http\Requests\BusinessProfileRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,40 +16,23 @@ class ProfileController extends Controller
         return response()->json($profiles);
     }
 
-    // Create a profile for the logged-in user
-    public function store(Request $request): JsonResponse
+    // Create a profile for the logged-in user.
+    // BusinessProfileRequest has already checked the data before this runs.
+    public function store(BusinessProfileRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'business_name' => 'required|string|max:255',
-            'industry' => 'required|string|max:100',
-            'target_audience' => 'required|string|max:255',
-            'monthly_budget' => 'nullable|numeric|min:0',
-            'brand_tone' => 'required|string|max:100',
-            'description' => 'nullable|string',
-        ]);
-
         // user_id comes from the token, not from the request body
-        $profile = $request->user()->businessProfiles()->create($data);
+        $profile = $request->user()->businessProfiles()->create($request->validated());
 
         return response()->json($profile, 201);
     }
 
     // Edit one profile, only if it belongs to the logged-in user
-    public function update(Request $request, $id): JsonResponse
+    public function update(BusinessProfileRequest $request, $id): JsonResponse
     {
         // Searching inside the user's own profiles gives 404 for someone else's
         $profile = $request->user()->businessProfiles()->findOrFail($id);
 
-        $data = $request->validate([
-            'business_name' => 'required|string|max:255',
-            'industry' => 'required|string|max:100',
-            'target_audience' => 'required|string|max:255',
-            'monthly_budget' => 'nullable|numeric|min:0',
-            'brand_tone' => 'required|string|max:100',
-            'description' => 'nullable|string',
-        ]);
-
-        $profile->update($data);
+        $profile->update($request->validated());
 
         return response()->json($profile);
     }

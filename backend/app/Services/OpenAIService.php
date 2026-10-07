@@ -6,9 +6,13 @@ use App\Models\BusinessProfile;
 use App\Models\ContentType;
 use App\Models\PromptSchemaTemplate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class OpenAIService
 {
+    // Which provider answered the last request: mock, groq or openrouter
+    private string $lastProvider = 'mock';
+
     // Turn a profile and a content type into a finished prompt
     public function buildPrompt(BusinessProfile $profile, ContentType $type): array
     {
@@ -44,17 +48,40 @@ class OpenAIService
     // The one method the rest of the app calls; AI_MODE decides who answers
     public function generate(string $prompt, int $tokenLimit): string
     {
-        $mode = config('ai.mode');
+        $this->lastProvider = 'mock';
 
-        if ($mode === 'groq') {
-            return $this->callGroq($prompt, $tokenLimit);
+        // "groq" is still accepted so older .env files keep working
+        if (! in_array(config('ai.mode'), ['live', 'groq'])) {
+            return $this->mockReply($prompt);
         }
 
-        if ($mode === 'openai') {
-            return $this->callOpenAI($prompt, $tokenLimit);
+        // Tried in this order; the first good answer wins
+        $providers = [
+            'groq' => [config('ai.groq_key'), config('ai.groq_model'), config('ai.groq_base_url')],
+            'openrouter' => [config('ai.openrouter_key'), config('ai.openrouter_model'), config('ai.openrouter_base_url')],
+        ];
+
+        $errors = [];
+
+        foreach ($providers as $name => [$key, $model, $baseUrl]) {
+            try {
+                $text = $this->callProvider($name, $key, $model, $baseUrl, $prompt, $tokenLimit);
+                $this->lastProvider = $name;
+
+                return $text;
+            } catch (\Throwable $e) {
+                // Note the failure for the developer, then try the next provider
+                $errors[] = $e->getMessage();
+                Log::warning("AI provider {$name} failed", ['error' => $e->getMessage()]);
+            }
         }
 
-        return $this->mockReply($prompt);
+        throw new \Exception('All AI providers failed: ' . implode(' | ', $errors));
+    }
+
+    public function lastProvider(): string
+    {
+        return $this->lastProvider;
     }
 
     // Fake reply for development: free, needs no key
@@ -63,46 +90,32 @@ class OpenAIService
         return '[MOCK OUTPUT] This is sample text, not written by an AI. Prompt used: ' . $prompt;
     }
 
-    private function callGroq(string $prompt, int $tokenLimit): string
+    // Groq and OpenRouter both use the same OpenAI-style format, so one method serves both
+    private function callProvider(string $name, ?string $key, ?string $model, ?string $baseUrl, string $prompt, int $tokenLimit): string
     {
-        if (! config('ai.groq_key')) {
-            throw new \Exception('GROQ_API_KEY is empty. Set AI_MODE=mock or add the key to .env.');
+        if (! $key || ! $model || ! $baseUrl) {
+            throw new \Exception("{$name}: key, model or base URL missing in .env");
         }
 
-        $response = Http::withToken(config('ai.groq_key'))
+        $response = Http::withToken($key)
             ->timeout(30)
-            ->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model' => config('ai.groq_model'),
+            ->post(rtrim($baseUrl, '/') . '/chat/completions', [
+                'model' => $model,
                 'messages' => [['role' => 'user', 'content' => $prompt]],
                 'max_tokens' => $tokenLimit,
             ]);
 
         if ($response->failed()) {
-            throw new \Exception('Groq request failed: ' . $response->status());
+            throw new \Exception("{$name}: request failed with status " . $response->status());
         }
 
-        return $response->json('choices.0.message.content');
-    }
+        $text = $response->json('choices.0.message.content');
 
-    private function callOpenAI(string $prompt, int $tokenLimit): string
-    {
-        // This one Not enabled yet: remove the next line and the comment marks below to turn it on
-        throw new \Exception('OpenAI mode is not enabled yet. Set AI_MODE=mock.');
-
-        /*
-        $response = Http::withToken(config('ai.openai_key'))
-            ->timeout(30)
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model' => config('ai.openai_model'),
-                'messages' => [['role' => 'user', 'content' => $prompt]],
-                'max_tokens' => $tokenLimit,
-            ]);
-
-        if ($response->failed()) {
-            throw new \Exception('OpenAI request failed: ' . $response->status());
+        // A blank reply is useless to the user, so treat it as a failure
+        if (! is_string($text) || trim($text) === '') {
+            throw new \Exception("{$name}: empty reply");
         }
 
-        return $response->json('choices.0.message.content');
-        */
+        return trim($text);
     }
 }

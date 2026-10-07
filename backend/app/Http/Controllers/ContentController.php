@@ -47,10 +47,10 @@ class ContentController extends Controller
 
         try {
             $text = $ai->generate($built['prompt'], $built['token_limit']);
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 503);
+               } catch (\Exception $e) {
+            // Details are already in the log; the user gets a plain message
+            return response()->json(['message' => 'The AI service is busy right now. Please try again in a minute.'], 503);
         }
-
                 $content = $request->user()->generatedContents()->create([
             'business_profile_id' => $profile->id,
             'content_type_id' => $type->id,
@@ -68,8 +68,11 @@ class ContentController extends Controller
             'generated_content_id' => $content->id,
             'cached_at' => now(),
         ]);
-
-        return response()->json(['content' => $content, 'from_cache' => false], 201);
+        return response()->json([
+            'content' => $content,
+            'from_cache' => false,
+            'provider' => $ai->lastProvider(),
+        ], 201);
     }
     // List the logged-in user's saved content, newest first
     public function history(Request $request): JsonResponse

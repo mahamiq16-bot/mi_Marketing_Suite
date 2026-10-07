@@ -10,6 +10,18 @@ use Illuminate\Support\Facades\Log;
 
 class OpenAIService
 {
+    // Keys each content type's JSON must contain; replies without them are rejected
+    private const REQUIRED_KEYS = [
+        'facebook_ad' => ['headline', 'primary_text', 'call_to_action'],
+        'social_caption' => ['captions'],
+        'hashtag_set' => ['hashtags'],
+        'email_subject' => ['subject_lines'],
+        'campaign_strategy' => ['goal', 'weeks', 'success_measures'],
+    ];
+
+    // Keys that hold a list rather than a single piece of text
+    private const LIST_KEYS = ['captions', 'hashtags', 'subject_lines', 'weeks', 'success_measures'];
+
     // Which provider answered the last request: mock, groq or openrouter
     private string $lastProvider = 'mock';
 
@@ -42,17 +54,18 @@ class OpenAIService
         return [
             'prompt' => $prompt,
             'token_limit' => $template->token_limit,
+            'required_keys' => self::REQUIRED_KEYS[$type->slug] ?? [],
         ];
     }
 
     // The one method the rest of the app calls; AI_MODE decides who answers
-    public function generate(string $prompt, int $tokenLimit): string
+    public function generate(string $prompt, int $tokenLimit, array $requiredKeys = []): string
     {
         $this->lastProvider = 'mock';
 
         // "groq" is still accepted so older .env files keep working
         if (! in_array(config('ai.mode'), ['live', 'groq'])) {
-            return $this->mockReply($prompt);
+            return $this->mockReply($prompt, $requiredKeys);
         }
 
         // Tried in this order; the first good answer wins
@@ -66,6 +79,12 @@ class OpenAIService
         foreach ($providers as $name => [$key, $model, $baseUrl]) {
             try {
                 $text = $this->callProvider($name, $key, $model, $baseUrl, $prompt, $tokenLimit);
+
+                // A reply in the wrong shape counts as a failure, just like an empty one
+                if ($requiredKeys) {
+                    $text = $this->checkJson($name, $text, $requiredKeys);
+                }
+
                 $this->lastProvider = $name;
 
                 return $text;
@@ -84,10 +103,21 @@ class OpenAIService
         return $this->lastProvider;
     }
 
-    // Fake reply for development: free, needs no key
-    private function mockReply(string $prompt): string
+    // Fake reply for development: free, needs no key, same JSON shape as the real thing
+    private function mockReply(string $prompt, array $requiredKeys): string
     {
-        return '[MOCK OUTPUT] This is sample text, not written by an AI. Prompt used: ' . $prompt;
+        $note = '[MOCK OUTPUT] Sample text, not written by an AI.';
+
+        if (! $requiredKeys) {
+            return $note . ' Prompt used: ' . $prompt;
+        }
+
+        $data = [];
+        foreach ($requiredKeys as $key) {
+            $data[$key] = in_array($key, self::LIST_KEYS) ? [$note] : $note;
+        }
+
+        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     // Groq and OpenRouter both use the same OpenAI-style format, so one method serves both
@@ -117,5 +147,26 @@ class OpenAIService
         }
 
         return trim($text);
+    }
+
+    // Make sure the reply is valid JSON with every required key, then return it tidied
+    private function checkJson(string $name, string $text, array $requiredKeys): string
+    {
+        // Some models wrap JSON in ```json ... ``` marks; remove them
+        $clean = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($text));
+
+        $data = json_decode($clean, true);
+
+        if (! is_array($data)) {
+            throw new \Exception("{$name}: reply was not valid JSON");
+        }
+
+        foreach ($requiredKeys as $key) {
+            if (empty($data[$key])) {
+                throw new \Exception("{$name}: JSON is missing \"{$key}\"");
+            }
+        }
+
+        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

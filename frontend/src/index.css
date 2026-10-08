@@ -1,1 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap');
 @import "tailwindcss";
+
+/* MI Studio design tokens, taken from the final mockups */
+@theme {
+  /* Neutrals */
+  --color-ink: #111111;       /* buttons, dark bands, main text */
+  --color-charcoal: #2B2A28;  /* photo panels */
+  --color-paper: #FFFFFF;     /* page background */
+  --color-cream: #F6F5F2;     /* quiet bands, tutor's notes */
+  --color-line: #E8E6E1;      /* borders and dividers */
+  --color-muted: #57534C;     /* hints and secondary text */
+  --color-gold: #B08D45;      /* the AI spark star only */
+  --color-error: #9E3B2E;     /* form errors */
+
+  /* One pastel per tool, I to V */
+  --color-sky: #CFE2F5;       /* I   Facebook ad */
+  --color-lavender: #DDD7F3;  /* II  Captions */
+  --color-mint: #CFEBDC;      /* III Hashtags */
+  --color-peach: #F8DCCB;     /* IV  Email subjects */
+  --color-lemon: #F6EAB8;     /* V   4-week plan */
+
+  /* Fonts */
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", system-ui, sans-serif;
+}
+
+/* Small uppercase labels: eyebrows, nav links, buttons, chips */
+@utility eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink font-sans font-light;
+  }
+  h1, h2, h3 {
+    @apply font-serif font-normal;
+  }
+}
+
+/* Respect people who turn animations off */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

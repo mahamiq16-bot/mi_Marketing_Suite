@@ -79,19 +79,46 @@ class ContentController extends Controller
         ], 201);
     }
 
-    // List the logged-in user's saved content, newest first
+    // List the logged-in user's saved content, newest first, with optional filters (FR-6)
     public function history(Request $request): JsonResponse
     {
+        // Every filter is optional; wrong values get a plain-English 422
+        $filters = $request->validate([
+            'content_type' => 'nullable|string|exists:content_types,slug',
+            'profile_id' => 'nullable|integer',
+            'search' => 'nullable|string|max:100',
+            'per_page' => 'nullable|integer|min:1|max:50',
+        ], [
+            'content_type.exists' => 'Please choose one of the five content types.',
+            'profile_id.integer' => 'The business profile must be chosen from your list.',
+            'search.max' => 'Please keep your search under 100 characters.',
+            'per_page.integer' => 'Items per page must be a number.',
+            'per_page.max' => 'You can show at most 50 items per page.',
+        ]);
+
+        // Starting from the user's own content means other users' items can never appear
         $items = $request->user()->generatedContents()
-            ->with('contentType')
+            ->with(['contentType:id,slug,label', 'businessProfile:id,business_name'])
+            ->when($filters['content_type'] ?? null, function ($query, $slug) {
+                $query->whereHas('contentType', fn ($type) => $type->where('slug', $slug));
+            })
+            ->when($filters['profile_id'] ?? null, function ($query, $profileId) {
+                $query->where('business_profile_id', $profileId);
+            })
+            // The search word is sent as a bound value, so it can never change the SQL itself
+            ->when($filters['search'] ?? null, function ($query, $term) {
+                $query->where('output_text', 'like', '%' . $term . '%');
+            })
+            // Newest first; id breaks ties when two items share the same second
             ->latest()
-            ->get();
+            ->orderByDesc('id')
+            ->paginate($filters['per_page'] ?? 10);
 
         return response()->json($items);
     }
 
     // Edit the text of one saved item, only if it belongs to the logged-in user
-        public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([
             'output_text' => 'required|string',

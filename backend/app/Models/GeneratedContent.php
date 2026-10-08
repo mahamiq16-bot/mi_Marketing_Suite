@@ -6,13 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class GeneratedContent extends Model
 {
-    protected $fillable = [
+       protected $fillable = [
         'user_id',
         'business_profile_id',
         'content_type_id',
         'prompt_input',
         'output_text',
+        'provider',
         'is_cached',
+        'response_ms',
     ];
 
     // Read is_cached as true/false, not 0/1

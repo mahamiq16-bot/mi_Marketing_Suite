@@ -17,4 +17,7 @@ return [
     // OpenAI: kept for a future paid option
     'openai_key' => env('OPENAI_API_KEY'),
     'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+    
+       // How many days a cached answer is reused before a fresh one is made
+       'cache_days' => (int) env('AI_CACHE_DAYS', 7),
 ];

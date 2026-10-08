@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BusinessProfile;
 use App\Models\ContentCache;
 use App\Models\ContentType;
+use App\Models\GeneratedContent;
 use App\Services\OpenAIService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +14,9 @@ class ContentController extends Controller
 {
     public function generate(Request $request): JsonResponse
     {
+        // Start the clock, so every request records how long it took
+        $start = microtime(true);
+
         $data = $request->validate([
             'business_profile_id' => 'required|integer',
             'content_type' => 'required|string|exists:content_types,slug',
@@ -30,50 +35,50 @@ class ContentController extends Controller
 
         $cached = ContentCache::where('prompt_hash', $hash)->first();
 
+        // An out-of-date entry is removed, so a fresh answer is made below.
+        // Entries with no expiry date (made before Day 16) never expire.
+        if ($cached && $cached->expires_at && $cached->expires_at->isPast()) {
+            $cached->delete();
+            $cached = null;
+        }
+
         if ($cached) {
             // No AI call, so no cost
             $cached->increment('hit_count');
 
-            $content = $request->user()->generatedContents()->create([
-                'business_profile_id' => $profile->id,
-                'content_type_id' => $type->id,
-                'prompt_input' => $built['prompt'],
-                'output_text' => $cached->generatedContent->output_text,
-                'is_cached' => true,
-            ]);
+            $original = $cached->generatedContent;
+
+            $content = $this->saveContent($request, $profile, $type, $built['prompt'], $original->output_text, $original->provider, true, $start);
 
             return response()->json(['content' => $content, 'from_cache' => true]);
         }
 
         try {
             $text = $ai->generate($built['prompt'], $built['token_limit'], $built['required_keys']);
-               } catch (\Exception $e) {
+        } catch (\Exception $e) {
             // Details are already in the log; the user gets a plain message
             return response()->json(['message' => 'The AI service is busy right now. Please try again in a minute.'], 503);
         }
-                $content = $request->user()->generatedContents()->create([
-            'business_profile_id' => $profile->id,
-            'content_type_id' => $type->id,
-            'prompt_input' => $built['prompt'],
-            'output_text' => $text,
-            'is_cached' => false,
-        ]);
-       
 
-        // Remember this fingerprint; no expiry for now
+        $content = $this->saveContent($request, $profile, $type, $built['prompt'], $text, $ai->lastProvider(), false, $start);
+
+        // Remember this fingerprint until it expires (AI_CACHE_DAYS, 7 by default)
         ContentCache::create([
             'business_profile_id' => $profile->id,
             'content_type_id' => $type->id,
             'prompt_hash' => $hash,
             'generated_content_id' => $content->id,
             'cached_at' => now(),
+            'expires_at' => now()->addDays(config('ai.cache_days')),
         ]);
+
         return response()->json([
             'content' => $content,
             'from_cache' => false,
             'provider' => $ai->lastProvider(),
         ], 201);
     }
+
     // List the logged-in user's saved content, newest first
     public function history(Request $request): JsonResponse
     {
@@ -83,10 +88,9 @@ class ContentController extends Controller
             ->get();
 
         return response()->json($items);
-   
-        }
-        
-            // Edit the text of one saved item, only if it belongs to the logged-in user
+    }
+
+    // Edit the text of one saved item, only if it belongs to the logged-in user
     public function update(Request $request, $id): JsonResponse
     {
         $data = $request->validate([
@@ -103,5 +107,18 @@ class ContentController extends Controller
 
         return response()->json($content);
     }
-    
+
+    // One place that saves a result to the user's history, with how long it took
+    private function saveContent(Request $request, BusinessProfile $profile, ContentType $type, string $prompt, string $text, ?string $provider, bool $isCached, float $start): GeneratedContent
+    {
+        return $request->user()->generatedContents()->create([
+            'business_profile_id' => $profile->id,
+            'content_type_id' => $type->id,
+            'prompt_input' => $prompt,
+            'output_text' => $text,
+            'provider' => $provider,
+            'is_cached' => $isCached,
+            'response_ms' => (int) round((microtime(true) - $start) * 1000),
+        ]);
     }
+}

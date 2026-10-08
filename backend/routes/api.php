@@ -16,17 +16,18 @@ Route::get('/user', function (Request $request) {
 Route::get('/ping', function () {
     return ['status' => 'ok', 'app' => 'MI Marketing Suite'];
 });
-Route::post('/register', [AuthController::class, 'register']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 // for logout 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+
     Route::get('/profiles', [ProfileController::class, 'index']);
     Route::post('/profiles', [ProfileController::class, 'store']);
     Route::put('/profiles/{id}', [ProfileController::class, 'update'])->whereNumber('id');
-    Route::post('/generate', [ContentController::class, 'generate']);
+    Route::post('/generate', [ContentController::class, 'generate'])->middleware('throttle:generate');
     Route::get('/history', [ContentController::class, 'history']);
     Route::get('/guidance', [GuidanceController::class, 'show']);
     Route::put('/content/{id}', [ContentController::class, 'update'])->whereNumber('id');

@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+        // Tokens stop working after 7 days (in minutes), so a stolen token is not useful forever
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 7),
 
     /*
     |--------------------------------------------------------------------------

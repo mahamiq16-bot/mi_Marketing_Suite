@@ -22,7 +22,7 @@ class BusinessProfileRequest extends FormRequest
             'target_audience' => 'required|string|max:255',
             'monthly_budget' => 'nullable|numeric|min:0',
             'brand_tone' => 'required|string|max:100',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:1000',
         ];
     }
 
@@ -40,6 +40,7 @@ class BusinessProfileRequest extends FormRequest
             'monthly_budget.min' => 'Your monthly budget cannot be less than 0.',
             'brand_tone.required' => 'Please choose how your brand should sound, for example friendly or professional.',
             'brand_tone.max' => 'Your brand tone is too long. Please keep it under 100 characters.',
+            'description.max' => 'Please keep your description under 1,000 characters.',
         ];
     }
 }

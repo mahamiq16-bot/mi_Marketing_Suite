@@ -27,7 +27,7 @@ class ProfileController extends Controller
     }
 
     // Edit one profile, only if it belongs to the logged-in user
-    public function update(BusinessProfileRequest $request, $id): JsonResponse
+       public function update(BusinessProfileRequest $request, int $id): JsonResponse
     {
         // Searching inside the user's own profiles gives 404 for someone else's
         $profile = $request->user()->businessProfiles()->findOrFail($id);

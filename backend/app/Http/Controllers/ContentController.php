@@ -91,7 +91,7 @@ class ContentController extends Controller
     }
 
     // Edit the text of one saved item, only if it belongs to the logged-in user
-    public function update(Request $request, $id): JsonResponse
+        public function update(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([
             'output_text' => 'required|string',

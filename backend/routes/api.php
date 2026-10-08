@@ -21,12 +21,11 @@ Route::post('/login', [AuthController::class, 'login']);
 // for logout 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
-// All profile routes need a valid token
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profiles', [ProfileController::class, 'index']);
     Route::post('/profiles', [ProfileController::class, 'store']);
-    Route::put('/profiles/{id}', [ProfileController::class, 'update']);
-    Route::post('/generate', [ContentController::class, 'generate']);    
+    Route::put('/profiles/{id}', [ProfileController::class, 'update'])->whereNumber('id');
+    Route::post('/generate', [ContentController::class, 'generate']);
     Route::get('/history', [ContentController::class, 'history']);
-    Route::put('/content/{id}', [ContentController::class, 'update']);
+    Route::put('/content/{id}', [ContentController::class, 'update'])->whereNumber('id');
 });

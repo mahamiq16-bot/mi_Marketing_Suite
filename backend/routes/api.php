@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\GuidanceController;
 
 
 
@@ -27,5 +28,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/profiles/{id}', [ProfileController::class, 'update'])->whereNumber('id');
     Route::post('/generate', [ContentController::class, 'generate']);
     Route::get('/history', [ContentController::class, 'history']);
+    Route::get('/guidance', [GuidanceController::class, 'show']);
     Route::put('/content/{id}', [ContentController::class, 'update'])->whereNumber('id');
 });

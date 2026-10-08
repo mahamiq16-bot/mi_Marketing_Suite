@@ -20,7 +20,7 @@ class PromptSchemaTemplateSeeder extends Seeder
                     'call_to_action must be exactly one of: Shop Now, Learn More, Book Now, Contact Us, Order Now, Sign Up.',
                 ],
                 'format' => '{"headline": "...", "primary_text": "...", "call_to_action": "..."}',
-                'limit' => 1000,
+                'limit' => 1500,
             ],
             'social_caption' => [
                 'task' => 'Write 3 different social media captions for this business.',
@@ -31,7 +31,7 @@ class PromptSchemaTemplateSeeder extends Seeder
                     'At most 2 emojis per caption, and only if they suit the brand tone.',
                 ],
                 'format' => '{"captions": ["...", "...", "..."]}',
-                'limit' => 1000,
+                'limit' => 1500,
             ],
             'hashtag_set' => [
                 'task' => 'Suggest 15 hashtags for this business.',
@@ -41,7 +41,7 @@ class PromptSchemaTemplateSeeder extends Seeder
                     'No duplicates.',
                 ],
                 'format' => '{"hashtags": ["#...", "#..."]}',
-                'limit' => 800,
+                'limit' => 1500,
             ],
             'email_subject' => [
                 'task' => 'Write 5 subject lines for a marketing email from this business.',
@@ -51,7 +51,7 @@ class PromptSchemaTemplateSeeder extends Seeder
                     'No ALL CAPS words, at most one exclamation mark, and avoid spam-trigger words such as "FREE!!!" or "Act now".',
                 ],
                 'format' => '{"subject_lines": ["...", "...", "...", "...", "..."]}',
-                'limit' => 800,
+                'limit' => 1500,
             ],
             'campaign_strategy' => [
                 'task' => 'Create a simple 4-week marketing campaign plan for this business. Its monthly budget is {monthly_budget}; use this only to judge the scale of the plan.',

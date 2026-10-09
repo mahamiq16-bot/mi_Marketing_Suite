@@ -39,8 +39,8 @@ export default function RegisterPage() {
         password_confirmation: form.confirm,
       })
       saveToken(data.token)
-      // Day 25: this will go to the setup wizard instead
-      navigate('/dashboard')
+      // New accounts set up their business profile first
+      navigate('/setup')
     } catch (err) {
       const status = err.response?.status
       const serverErrors = err.response?.data?.errors ?? {}

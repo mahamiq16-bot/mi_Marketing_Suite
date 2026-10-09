@@ -4,4 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    // During development, send any /api request to Laravel
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
+    },
+  },
 })

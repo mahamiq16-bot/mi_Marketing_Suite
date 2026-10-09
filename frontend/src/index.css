@@ -51,3 +51,11 @@
     animation-duration: 0.01ms !important;
   }
 }
+/* Stop Chrome painting autofilled fields blue */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-paper) inset;
+  -webkit-text-fill-color: var(--color-ink);
+  transition: background-color 9999s;
+}

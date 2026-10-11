@@ -12,25 +12,45 @@ import ToolPage from './pages/ToolPage'
 export default function App() {
   return (
     <Routes>
-      {/* Only for people who are NOT logged in */}
+      {/* Pages for people who are NOT logged in */}
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/logged-out" element={<LoggedOutPage />} />
       </Route>
 
-      {/* Only for people who ARE logged in */}
+      {/* Pages for people who ARE logged in */}
       <Route element={<ProtectedRoute />}>
-        {/* The setup wizard has its own simple header, so it sits outside the top navigation */}
         <Route path="/setup" element={<SetupPage />} />
 
-        {/* Everything else sits inside the top navigation */}
+        {/* These pages share the top navigation bar */}
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+
+          {/* The five tools: one ToolPage, different words and colours */}
+          <Route
+            path="/create/facebook-ad"
+            element={
+              <ToolPage
+                key="facebook-ad"
+                contentType="facebook_ad"
+                num="I"
+                name="Facebook ad"
+                title="Facebook ad"
+                intro="A ready-to-post ad: headline, main text and a button label."
+                buttonLabel="Write my ad"
+                previewTitle="Your ad"
+                tip="Lead with the benefit, not the product."
+                dot="bg-sky"
+                bar="border-t-sky"
+              />
+            }
+          />
           <Route
             path="/create/captions"
             element={
               <ToolPage
+                key="captions"
                 contentType="social_caption"
                 num="II"
                 name="Captions"
@@ -44,10 +64,64 @@ export default function App() {
               />
             }
           />
+          <Route
+            path="/create/hashtags"
+            element={
+              <ToolPage
+                key="hashtags"
+                contentType="hashtag_set"
+                num="III"
+                name="Hashtags"
+                title="Hashtags"
+                intro="A balanced set of tags to help new people find your posts."
+                buttonLabel="Find my hashtags"
+                previewTitle="Your hashtags"
+                tip="Use 5 to 10 tags. More can look like spam."
+                dot="bg-mint"
+                bar="border-t-mint"
+              />
+            }
+          />
+          <Route
+            path="/create/email-subjects"
+            element={
+              <ToolPage
+                key="email-subjects"
+                contentType="email_subject"
+                num="IV"
+                name="Email subjects"
+                title="Email subject lines"
+                intro="Five subject lines to get your emails opened."
+                buttonLabel="Write my subject lines"
+                previewTitle="Your subject lines"
+                tip="Short wins. Aim for under 50 characters."
+                dot="bg-peach"
+                bar="border-t-peach"
+              />
+            }
+          />
+          <Route
+            path="/create/campaign-plan"
+            element={
+              <ToolPage
+                key="campaign-plan"
+                contentType="campaign_strategy"
+                num="V"
+                name="4-week plan"
+                title="4-week campaign plan"
+                intro="A simple month of marketing, week by week."
+                buttonLabel="Plan my month"
+                previewTitle="Your 4-week plan"
+                tip="Pick one goal for the month and stick to it."
+                dot="bg-lemon"
+                bar="border-t-lemon"
+              />
+            }
+          />
         </Route>
       </Route>
 
-      {/* Any other address goes to Log in */}
+      {/* Any unknown address goes to login (a proper 404 page comes later) */}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )

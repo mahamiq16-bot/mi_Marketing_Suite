@@ -37,6 +37,10 @@ export default function App() {
                 title="Social captions"
                 intro="Three captions written in your brand's voice. Pick your favourite."
                 buttonLabel="Write my captions"
+                previewTitle="Your captions"
+                tip="Ask a question at the end. People love to reply."
+                dot="bg-lavender"
+                bar="border-t-lavender"
               />
             }
           />

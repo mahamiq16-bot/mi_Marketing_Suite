@@ -34,16 +34,13 @@ function toPlainText(result) {
 
 // There is no "get one item" API, so we look through the history pages for this id
 async function findItem(id) {
-  let page = 1
-  let lastPage = 1
-  do {
+  for (let page = 1; ; page += 1) {
     const { data } = await api.get('/history', { params: { page, per_page: 50 } })
     const found = data.data.find((item) => item.id === id)
     if (found) return found
-    lastPage = data.last_page
-    page += 1
-  } while (page <= lastPage)
-  return null
+    // We've reached the last page and still not found it
+    if (page >= data.last_page) return null
+  }
 }
 
 export default function HistoryItemPage() {

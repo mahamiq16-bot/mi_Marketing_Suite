@@ -7,6 +7,7 @@ import RegisterPage from './pages/RegisterPage'
 import LoggedOutPage from './pages/LoggedOutPage'
 import SetupPage from './pages/SetupPage'
 import DashboardPage from './pages/DashboardPage'
+import ToolPage from './pages/ToolPage'
 
 export default function App() {
   return (
@@ -26,9 +27,23 @@ export default function App() {
         {/* Everything else sits inside the top navigation */}
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/create/captions"
+            element={
+              <ToolPage
+                contentType="social_caption"
+                num="II"
+                name="Captions"
+                title="Social captions"
+                intro="Three captions written in your brand's voice. Pick your favourite."
+                buttonLabel="Write my captions"
+              />
+            }
+          />
         </Route>
       </Route>
 
+      {/* Any other address goes to Log in */}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )

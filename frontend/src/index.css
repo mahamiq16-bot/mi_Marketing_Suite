@@ -59,3 +59,13 @@ input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--color-ink);
   transition: background-color 9999s;
 }
+/* Hide the browser's up/down arrows on number fields, to keep the clean underlined style */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

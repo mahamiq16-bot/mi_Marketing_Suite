@@ -209,7 +209,7 @@ export default function DashboardPage() {
               to={tool.path}
               className={
                 'group min-h-57 p-5 flex flex-col justify-between gap-4 bg-paper border border-line border-t-4 border-t-paper ' +
-                'transition-[transform,border-color] duration-[420ms] ease-spring ' +
+                'transition-[transform,border-color] duration-420 ease-spring ' +
                 'hover:-translate-y-1 hover:border-ink focus-visible:-translate-y-1 focus-visible:border-ink ' +
                 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ' +
                 tool.bar

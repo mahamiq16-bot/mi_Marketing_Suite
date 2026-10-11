@@ -4,7 +4,7 @@ export default function Logo({ variant = 'line', className = '' }) {
   if (variant === 'line') {
     return (
       <span className={`flex flex-col gap-0.5 ${className}`}>
-        <span className="flex items-center gap-2.5 text-lg font-light tracking-[0.1em] leading-none">
+        <span className="flex items-center gap-2.5 text-lg font-light tracking-widest leading-none">
           <span>M</span>
           <span className="w-4 h-px bg-current" />
           <span>I</span>

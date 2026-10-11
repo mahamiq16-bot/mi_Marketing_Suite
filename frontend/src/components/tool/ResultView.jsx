@@ -81,7 +81,7 @@ function Block({ label, text, onCopy, limit }) {
         <button
           type="button"
           onClick={() => onCopy(text)}
-          className="eyebrow min-h-9 px-3.5 border border-ink cursor-pointer transition-transform duration-[420ms] ease-spring hover:scale-105 active:scale-95"
+          className="eyebrow min-h-9 px-3.5 border border-ink cursor-pointer transition-transform duration-420 ease-spring hover:scale-105 active:scale-95"
         >
           Copy
         </button>

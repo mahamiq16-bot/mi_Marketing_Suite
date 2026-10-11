@@ -34,20 +34,14 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
   // While loading, move to the next loading line every 2 seconds
   useEffect(() => {
     if (!loading) return
-    setLoadingLine(0)
     const timer = setInterval(() => setLoadingLine((line) => (line + 1) % LOADING_LINES.length), 2000)
     // Clean up: stop the timer when loading ends or the page closes
     return () => clearInterval(timer)
   }, [loading])
 
-  // A new tool page (for example Captions → Hashtags) starts with an empty preview
-  useEffect(() => {
-    setResult(null)
-    setError('')
-  }, [contentType])
-
   async function generate() {
     setLoading(true)
+    setLoadingLine(0)
     setError('')
     try {
       const { data } = await api.post('/generate', {

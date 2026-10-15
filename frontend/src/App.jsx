@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage'
 import ToolPage from './pages/ToolPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryItemPage from './pages/HistoryItemPage'
+import BudgetPage from './pages/BudgetPage'
 
 export default function App() {
   return (
@@ -26,10 +27,12 @@ export default function App() {
         <Route path="/setup" element={<SetupPage />} />
 
         {/* These pages share the top navigation bar */}
-          <Route element={<AppLayout />}>
+        <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/history" element={<HistoryPage />} /> 
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/history/:id" element={<HistoryItemPage />} />
+          <Route path="/budget" element={<BudgetPage />} />
+
           {/* The five tools: one ToolPage, different words and colours */}
           <Route
             path="/create/facebook-ad"

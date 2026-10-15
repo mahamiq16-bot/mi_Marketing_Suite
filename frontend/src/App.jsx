@@ -13,6 +13,7 @@ import HistoryPage from './pages/HistoryPage'
 import HistoryItemPage from './pages/HistoryItemPage'
 import BudgetPage from './pages/BudgetPage'
 import SettingsPage from './pages/SettingsPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -129,8 +130,12 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Any unknown address goes to login (a proper 404 page comes later) */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* The home address: go to the dashboard (logged-out visitors are sent on to Log in).
+          This becomes the landing page later. */}
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+      {/* Any other address: a friendly "page not found" */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

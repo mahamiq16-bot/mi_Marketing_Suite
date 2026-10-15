@@ -31,4 +31,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/history', [ContentController::class, 'history']);
     Route::get('/guidance', [GuidanceController::class, 'show']);
     Route::put('/content/{id}', [ContentController::class, 'update'])->whereNumber('id');
+    Route::delete('/content/{id}', [ContentController::class, 'destroy'])->whereNumber('id');
 });

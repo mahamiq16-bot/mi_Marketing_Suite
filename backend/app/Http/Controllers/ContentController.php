@@ -135,6 +135,19 @@ class ContentController extends Controller
         return response()->json($content);
     }
 
+    // Delete one saved item, only if it belongs to the logged-in user (FR-5)
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        // Searching inside the user's own content gives 404 for someone else's
+        $content = $request->user()->generatedContents()->findOrFail($id);
+
+        // Its cache entry (if any) is removed too, by the database's cascade rule
+        $content->delete();
+
+        // 204 means "done, and there is nothing to send back"
+        return response()->json(null, 204);
+    }
+
     // One place that saves a result to the user's history, with how long it took
     private function saveContent(Request $request, BusinessProfile $profile, ContentType $type, string $prompt, string $text, ?string $provider, bool $isCached, float $start): GeneratedContent
     {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import api from '../lib/api'
 import Button from '../components/ui/Button'
 import ResultView from '../components/tool/ResultView'
@@ -46,6 +46,7 @@ async function findItem(id) {
 export default function HistoryItemPage() {
   const { id } = useParams() // the number in /history/5
   const location = useLocation()
+  const navigate = useNavigate()
 
   // If we came from the History list, the item was handed over and we can show it at once
   const handedOver = location.state?.item
@@ -56,6 +57,8 @@ export default function HistoryItemPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
+  const [confirming, setConfirming] = useState(false) // the "Delete this for good?" box is open
+  const [deleting, setDeleting] = useState(false)
   const toastTimer = useRef(null)
 
   // Nothing handed over (page refreshed, or opened from the dashboard)? Go and find it.
@@ -111,6 +114,7 @@ export default function HistoryItemPage() {
   const plainText = result ? toPlainText(result) : item.output_text
 
   function startEditing() {
+    setConfirming(false)
     setDraft(plainText)
     setError('')
     setEditing(true)
@@ -135,6 +139,22 @@ export default function HistoryItemPage() {
       else setError("We couldn't save that. Please try again.")
     } finally {
       setSaving(false)
+    }
+  }
+
+  // Delete for good, then go back to the list. Only runs after the owner confirms.
+  async function remove() {
+    setDeleting(true)
+    setError('')
+    try {
+      await api.delete(`/content/${item.id}`)
+      // replace: the Back button won't return to a page that no longer exists
+      navigate('/history', { replace: true })
+    } catch (err) {
+      setDeleting(false)
+      if (!err.response) setError('You seem to be offline. Check your connection and try again.')
+      else if (err.response.status === 404) setError('This item was already deleted.')
+      else setError("We couldn't delete that. Please try again.")
     }
   }
 
@@ -166,9 +186,48 @@ export default function HistoryItemPage() {
               Copy all
             </Button>
             <Button onClick={startEditing}>Edit</Button>
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="eyebrow min-h-11 px-2 text-error underline underline-offset-4 cursor-pointer"
+            >
+              Delete
+            </button>
           </div>
         )}
       </div>
+
+      {/* Ask first: deleting can't be undone */}
+      {confirming && !editing && (
+        <section
+          role="alertdialog"
+          aria-labelledby="delete-title"
+          aria-describedby="delete-text"
+          className="border border-error bg-paper p-6 flex flex-wrap items-center justify-between gap-5"
+        >
+          <div className="flex flex-col gap-1">
+            <h2 id="delete-title" className="text-[26px] leading-tight">
+              Delete this for <em>good?</em>
+            </h2>
+            <p id="delete-text" className="text-muted text-[14px]">
+              It will be removed from your history. This can't be undone.
+            </p>
+            {error && (
+              <p role="alert" className="text-error text-[14px]">
+                {error}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => setConfirming(false)} disabled={deleting}>
+              Keep it
+            </Button>
+            <Button onClick={remove} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Yes, delete'}
+            </Button>
+          </div>
+        </section>
+      )}
 
       {/* The content */}
       <section aria-label="Content" className={`border border-line border-t-4 ${tool?.bar ?? 'border-t-ink'} p-6 md:p-8`}>

@@ -5,6 +5,7 @@ import Input from '../components/ui/Input'
 import Chip from '../components/ui/Chip'
 import Button from '../components/ui/Button'
 import api from '../lib/api'
+import { CURRENCIES, DEFAULT_CURRENCY } from '../lib/currency'
 
 const INDUSTRIES = [
   'Food and bakery',
@@ -29,14 +30,14 @@ const STEPS = [
     label: 'Your customers',
     title: 'Who buys',
     em: 'from you?',
-    fields: ['description', 'target_audience'],
+    fields: ['description', 'target_audience', 'target_area'],
     tip: 'The clearer you describe your buyers, the better your ads will speak to them.',
   },
   {
     label: 'Your voice',
     title: 'How should you',
     em: 'sound?',
-    fields: ['brand_tone', 'monthly_budget'],
+    fields: ['brand_tone', 'currency', 'monthly_budget'],
     tip: "Pick the tone you'd use when talking to a regular customer.",
   },
 ]
@@ -54,6 +55,9 @@ function checkStep(step, form, industry) {
     }
     if (form.description.length > 1000) {
       found.description = 'Please keep your description under 1,000 characters.'
+    }
+    if (form.target_area.length > 255) {
+      found.target_area = 'Please keep the area under 255 characters.'
     }
   }
   if (step === 2) {
@@ -81,8 +85,10 @@ export default function SetupPage() {
     otherIndustry: '',
     description: '',
     target_audience: '',
+    target_area: '',
     brand_tone: '',
     monthly_budget: '',
+    currency: DEFAULT_CURRENCY,
   })
 
   // The wizard is shown once: if a profile already exists, go to the dashboard
@@ -121,8 +127,10 @@ export default function SetupPage() {
         industry,
         description: form.description.trim() || null,
         target_audience: form.target_audience.trim(),
+        target_area: form.target_area.trim() || null,
         brand_tone: form.brand_tone,
         monthly_budget: form.monthly_budget.trim() === '' ? null : Number(form.monthly_budget),
+        currency: form.currency,
       })
       setDone(true)
     } catch (err) {
@@ -262,8 +270,17 @@ export default function SetupPage() {
                     name="target_audience"
                     value={form.target_audience}
                     onChange={update}
-                    hint="For example: young families in Islamabad"
+                    hint="For example: young families"
                     error={errors.target_audience}
+                    maxLength={255}
+                  />
+                  <Input
+                    label="Where are your customers? (optional)"
+                    name="target_area"
+                    value={form.target_area}
+                    onChange={update}
+                    hint="A city, area or neighbourhood, for example: Lahore, DHA and Gulberg. Leave empty if you sell everywhere."
+                    error={errors.target_area}
                     maxLength={255}
                   />
                 </>
@@ -282,8 +299,20 @@ export default function SetupPage() {
                     </div>
                     {errors.brand_tone && <p className="text-[13px] text-error">{errors.brand_tone}</p>}
                   </fieldset>
+                  <fieldset className="flex flex-col gap-3">
+                    <legend className="eyebrow text-muted mb-3">Currency</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {CURRENCIES.map((c) => (
+                        <Chip key={c.code} selected={form.currency === c.code} onClick={() => choose('currency', c.code)}>
+                          <span title={c.label}>{c.code}</span>
+                          <span className="sr-only"> ({c.label})</span>
+                        </Chip>
+                      ))}
+                    </div>
+                    {errors.currency && <p className="text-[13px] text-error">{errors.currency}</p>}
+                  </fieldset>
                   <Input
-                    label="Monthly marketing budget, PKR (optional)"
+                    label={`Monthly marketing budget, ${form.currency} (optional)`}
                     name="monthly_budget"
                     type="number"
                     inputMode="numeric"

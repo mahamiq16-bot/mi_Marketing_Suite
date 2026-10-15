@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import Chip from '../components/ui/Chip'
 import Button from '../components/ui/Button'
+import { money } from '../lib/currency'
 
 // The five tools, in the order of the mockup. Class names are written out in full
 // so Tailwind can find them (it can't see class names that are built from pieces).
@@ -118,9 +119,15 @@ export default function DashboardPage() {
   ]
   const doneCount = checklist.filter((c) => c.done).length
 
-  // One line about the business: what they sell, and for whom
+  // One line about the business: what they sell, for whom, and where
   const about = profile
-    ? [profile.description, profile.target_audience && `for ${profile.target_audience}`].filter(Boolean).join(' ')
+    ? [
+        profile.description,
+        profile.target_audience && `for ${profile.target_audience}`,
+        profile.target_area && `in ${profile.target_area}`,
+      ]
+        .filter(Boolean)
+        .join(' ')
     : ''
 
   return (
@@ -148,7 +155,7 @@ export default function DashboardPage() {
                 <Chip>{profile.industry}</Chip>
                 <Chip>{profile.brand_tone} tone</Chip>
                 {profile.monthly_budget && (
-                  <Chip>PKR {Number(profile.monthly_budget).toLocaleString('en-PK')} a month</Chip>
+                  <Chip>{money(profile.monthly_budget, profile.currency)} a month</Chip>
                 )}
                 <Link to="/settings" className="eyebrow ml-2 underline underline-offset-4">
                   Edit profile

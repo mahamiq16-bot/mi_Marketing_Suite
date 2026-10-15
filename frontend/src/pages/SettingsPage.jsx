@@ -4,6 +4,7 @@ import api from '../lib/api'
 import Input from '../components/ui/Input'
 import Chip from '../components/ui/Chip'
 import Button from '../components/ui/Button'
+import { CURRENCIES, DEFAULT_CURRENCY } from '../lib/currency'
 
 // The same choices as the setup wizard
 const INDUSTRIES = [
@@ -36,10 +37,12 @@ function toForm(profile) {
     otherIndustry: known ? '' : profile.industry ?? '',
     description: profile.description ?? '',
     target_audience: profile.target_audience ?? '',
+    target_area: profile.target_area ?? '',
     // Match the tone chip even if it was saved in small letters
     brand_tone: TONES.find((t) => t.toLowerCase() === String(profile.brand_tone).toLowerCase()) ?? profile.brand_tone ?? '',
     // The database sends "15000.00"; Number() turns it into 15000
     monthly_budget: profile.monthly_budget == null ? '' : String(Number(profile.monthly_budget)),
+    currency: profile.currency || DEFAULT_CURRENCY,
   }
 }
 
@@ -52,6 +55,7 @@ function check(form, industry) {
     found.target_audience = 'Please tell us a little more (at least 3 characters).'
   }
   if (form.description.length > 1000) found.description = 'Please keep your description under 1,000 characters.'
+  if (form.target_area.length > 255) found.target_area = 'Please keep the area under 255 characters.'
   if (!form.brand_tone) found.brand_tone = 'Please choose how your brand should sound.'
   const budget = form.monthly_budget.trim()
   if (budget !== '' && (Number.isNaN(Number(budget)) || Number(budget) < 0)) {
@@ -122,8 +126,10 @@ export default function SettingsPage() {
         industry,
         description: form.description.trim() || null,
         target_audience: form.target_audience.trim(),
+        target_area: form.target_area.trim() || null,
         brand_tone: form.brand_tone,
         monthly_budget: form.monthly_budget.trim() === '' ? null : Number(form.monthly_budget),
+        currency: form.currency,
       })
       setProfile(data)
       setSaved(true)
@@ -227,8 +233,17 @@ export default function SettingsPage() {
             name="target_audience"
             value={form.target_audience}
             onChange={update}
-            hint="For example: young families in Islamabad"
+            hint="For example: young families"
             error={errors.target_audience}
+          />
+
+          <Input
+            label="Where are your customers? (optional)"
+            name="target_area"
+            value={form.target_area}
+            onChange={update}
+            hint="A city, area or neighbourhood, for example: Lahore, DHA and Gulberg. Leave empty if you sell everywhere."
+            error={errors.target_area}
           />
 
           <fieldset className="flex flex-col gap-3">
@@ -243,8 +258,21 @@ export default function SettingsPage() {
             {errors.brand_tone && <p className="text-[13px] text-error">{errors.brand_tone}</p>}
           </fieldset>
 
+          <fieldset className="flex flex-col gap-3">
+            <legend className="eyebrow text-muted mb-3">Currency</legend>
+            <div className="flex flex-wrap gap-2">
+              {CURRENCIES.map((c) => (
+                <Chip key={c.code} selected={form.currency === c.code} onClick={() => choose('currency', c.code)}>
+                  <span title={c.label}>{c.code}</span>
+                  <span className="sr-only"> ({c.label})</span>
+                </Chip>
+              ))}
+            </div>
+            {errors.currency && <p className="text-[13px] text-error">{errors.currency}</p>}
+          </fieldset>
+
           <Input
-            label="Monthly marketing budget, PKR (optional)"
+            label={`Monthly marketing budget, ${form.currency} (optional)`}
             name="monthly_budget"
             type="number"
             min="0"

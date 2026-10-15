@@ -1,5 +1,5 @@
 //Import tags
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './components/routing/ProtectedRoute'
 import GuestRoute from './components/routing/GuestRoute'
 import AppLayout from './components/layout/AppLayout'
@@ -14,12 +14,15 @@ import HistoryItemPage from './pages/HistoryItemPage'
 import BudgetPage from './pages/BudgetPage'
 import SettingsPage from './pages/SettingsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import LandingPage from './pages/LandingPage'
 
 export default function App() {
   return (
     <Routes>
       {/* Pages for people who are NOT logged in */}
       <Route element={<GuestRoute />}>
+        {/* The welcome page; logged-in users go straight to their dashboard */}
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/logged-out" element={<LoggedOutPage />} />
@@ -129,10 +132,6 @@ export default function App() {
           />
         </Route>
       </Route>
-
-      {/* The home address: go to the dashboard (logged-out visitors are sent on to Log in).
-          This becomes the landing page later. */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
       {/* Any other address: a friendly "page not found" */}
       <Route path="*" element={<NotFoundPage />} />

@@ -1,3 +1,4 @@
+//Import tags
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/routing/ProtectedRoute'
 import GuestRoute from './components/routing/GuestRoute'
@@ -11,6 +12,7 @@ import ToolPage from './pages/ToolPage'
 import HistoryPage from './pages/HistoryPage'
 import HistoryItemPage from './pages/HistoryItemPage'
 import BudgetPage from './pages/BudgetPage'
+import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
   return (
@@ -22,17 +24,17 @@ export default function App() {
         <Route path="/logged-out" element={<LoggedOutPage />} />
       </Route>
 
-      {/* Pages for people who ARE logged in */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/setup" element={<SetupPage />} />
+         {/* Pages for people who ARE logged in */}
+         <Route element={<ProtectedRoute />}>
+         <Route path="/setup" element={<SetupPage />} />
 
-        {/* These pages share the top navigation bar */}
-        <Route element={<AppLayout />}>
+          {/* These pages share the top navigation bar */}
+          <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/history/:id" element={<HistoryItemPage />} />
           <Route path="/budget" element={<BudgetPage />} />
-
+          <Route path="/settings" element={<SettingsPage />} />
           {/* The five tools: one ToolPage, different words and colours */}
           <Route
             path="/create/facebook-ad"

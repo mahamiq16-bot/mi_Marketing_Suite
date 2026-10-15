@@ -243,8 +243,9 @@ export default function DashboardPage() {
 
       {/* Latest work and the budget teaser */}
       <div className="flex flex-wrap gap-6 items-stretch">
-        <section aria-labelledby="recent-heading" className="flex-[2_1_480px] flex flex-col">
-          <div className="flex justify-between items-center pb-3 border-b border-ink">
+
+   <section aria-labelledby="recent-heading" className="flex-[2_1_480px] min-w-0 flex flex-col">
+              <div className="flex justify-between items-center pb-3 border-b border-ink">
             <h2 id="recent-heading" className="eyebrow font-sans">
               Your latest work
             </h2>

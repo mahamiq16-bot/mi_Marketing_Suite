@@ -20,7 +20,7 @@ $table->string('slug', 50)->unique();
 
 $table->string('label', 100);
 
-// nullable means the column may be left empty
+// nullable means the column mmaybe left empty by my SME user
 $table->string('description', 255)->nullable();
         });
     }

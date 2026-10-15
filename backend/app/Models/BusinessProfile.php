@@ -11,7 +11,9 @@ class BusinessProfile extends Model
         'business_name',
         'industry',
         'target_audience',
+        'target_area',
         'monthly_budget',
+        'currency',
         'brand_tone',
         'description',
     ];

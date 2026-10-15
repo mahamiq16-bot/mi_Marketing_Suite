@@ -39,14 +39,27 @@ class OpenAIService
                 ->firstOrFail();
         }
 
+        // Where the customers are, added to the audience so every template uses it,
+        // for example "Craft lovers, based in Lahore"
+        $audience = $profile->target_audience;
+        if ($profile->target_area) {
+            $audience .= ', based in ' . $profile->target_area;
+        }
+
+        // The budget with its currency, for example "15000 PKR"
+        $budget = $profile->monthly_budget !== null
+            ? (float) $profile->monthly_budget . ' ' . ($profile->currency ?? config('marketing.default_currency'))
+            : 'not provided';
+
         // Each {blank} in the template is replaced by the profile's value
         $blanks = [
             '{business_name}' => $profile->business_name,
             '{industry}' => $profile->industry,
-            '{target_audience}' => $profile->target_audience,
+            '{target_audience}' => $audience,
+            '{target_area}' => $profile->target_area ?? 'not provided',
             '{brand_tone}' => $profile->brand_tone,
             '{description}' => $profile->description ?? 'not provided',
-            '{monthly_budget}' => $profile->monthly_budget ?? 'not provided',
+            '{monthly_budget}' => $budget,
         ];
 
         $prompt = str_replace(array_keys($blanks), array_values($blanks), $template->template_text);

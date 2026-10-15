@@ -5,26 +5,37 @@
 // kept in one place so it can be explained in the viva and adjusted after evaluation.
 return [
 
-    // Budget bands, checked from the top; 'max' is the highest monthly budget in the band
+    // Currencies the owner can choose. Each one has its own band limits, because
+    // 299 rupees and 299 dollars are very different amounts.
+    // Limits are the highest monthly budget in that band, roughly the same value in every currency
+    // (based on about 280 PKR to 1 USD, October 2026; update if rates change a lot).
+    'default_currency' => 'PKR',
+    'currencies' => [
+        'PKR' => ['label' => 'Pakistani rupee', 'starter' => 80000, 'growing' => 280000],
+        'USD' => ['label' => 'US dollar', 'starter' => 299, 'growing' => 999],
+        'GBP' => ['label' => 'British pound', 'starter' => 249, 'growing' => 799],
+        'EUR' => ['label' => 'Euro', 'starter' => 279, 'growing' => 899],
+        'AED' => ['label' => 'UAE dirham', 'starter' => 1099, 'growing' => 3699],
+        'SAR' => ['label' => 'Saudi riyal', 'starter' => 1099, 'growing' => 3749],
+    ],
+
+    // Budget bands, from smallest to largest. Which band a budget falls in
+    // depends on the currency limits above; the split is the same in every currency.
     'bands' => [
         'free' => [
-            'max' => 0,
             'label' => 'Free channels only',
             'split' => [],
         ],
         'starter' => [
-            'max' => 299,
             'label' => 'Starter',
             // A small budget works best focused on one paid channel instead of spread thin
             'split' => ['social_ads' => 70, 'content' => 20, 'email' => 10],
         ],
         'growing' => [
-            'max' => 999,
             'label' => 'Growing',
             'split' => ['social_ads' => 40, 'search_ads' => 30, 'email' => 15, 'content' => 15],
         ],
         'established' => [
-            'max' => null,
             'label' => 'Established',
             'split' => ['social_ads' => 35, 'search_ads' => 35, 'email' => 15, 'content' => 15],
         ],
@@ -73,7 +84,7 @@ return [
         ],
         'retail' => [
             'label' => 'Retail',
-            'keywords' => ['shop', 'store', 'retail', 'boutique', 'clothing', 'fashion', 'gift'],
+            'keywords' => ['shop', 'store', 'retail', 'boutique', 'clothing', 'fashion', 'gift', 'handmade', 'craft', 'jewel'],
             'shift' => null,
             'ideas' => [
                 'Post new arrivals as soon as they land',

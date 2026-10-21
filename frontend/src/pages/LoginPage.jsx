@@ -15,21 +15,38 @@ function loginErrorMessage(error) {
   return 'Something went wrong on our side. Please try again.'
 }
 
+// Check the boxes in the browser first, so people get our friendly words instead of Chrome's popup
+function checkFields(email, password) {
+  const found = {}
+  if (!email.trim()) found.email = 'Please enter your email address.'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    found.email = 'Please enter a valid email, for example name@business.com.'
+  }
+  if (!password) found.password = 'Please enter your password.'
+  return found
+}
+
 export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({}) // messages under the email and password boxes
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+
+    const found = checkFields(email, password)
+    setFieldErrors(found)
+    if (Object.keys(found).length > 0) return
+
     setLoading(true)
 
     try {
       // Send the details to Laravel; on success it returns { user, token }
-      const { data } = await api.post('/login', { email, password })
+      const { data } = await api.post('/login', { email: email.trim(), password })
       saveToken(data.token)
       navigate('/dashboard')
     } catch (err) {
@@ -47,7 +64,7 @@ export default function LoginPage() {
       quote="“Every small business has a story worth telling.”"
       quoteLabel="The MI Studio promise"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-[52px] leading-none">
             Welcome <em>back</em>
@@ -61,6 +78,7 @@ export default function LoginPage() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          error={fieldErrors.email}
           required
         />
         <Input
@@ -69,6 +87,7 @@ export default function LoginPage() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
           required
         />
 

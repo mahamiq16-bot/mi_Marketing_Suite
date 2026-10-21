@@ -61,9 +61,9 @@ export default function HistoryItemPage() {
   const [deleting, setDeleting] = useState(false)
   const toastTimer = useRef(null)
 
-  // Nothing handed over (page refreshed, or opened from the dashboard)? Go and find it.
+  // Always ask the server, even if the list handed the item over. The browser keeps that
+  // handed-over copy in its back history, so after a delete it could show an item that is gone.
   useEffect(() => {
-    if (item) return
     let ignore = false
     findItem(Number(id))
       .then((found) => {
@@ -77,7 +77,7 @@ export default function HistoryItemPage() {
     return () => {
       ignore = true
     }
-  }, [id, item])
+  }, [id])
 
   // Stop the toast timer if we leave the page while it is showing
   useEffect(() => () => clearTimeout(toastTimer.current), [])
@@ -99,7 +99,7 @@ export default function HistoryItemPage() {
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="text-[44px] leading-none">We couldn't find that item</h1>
-        <p className="text-muted">It may belong to another account, or the link may be wrong.</p>
+        <p className="text-muted">It may have been deleted, belong to another account, or the link may be wrong.</p>
         <Button to="/history">Back to history</Button>
       </div>
     )

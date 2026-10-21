@@ -5,6 +5,9 @@ import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 import api, { saveToken } from '../lib/api'
 
+// A simple shape check: something@something.something
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function RegisterPage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
@@ -19,6 +22,10 @@ export default function RegisterPage() {
   // Check what we can in the browser first, so people get instant feedback
   function checkForm() {
     const found = {}
+    const email = form.email.trim()
+    if (!form.name.trim()) found.name = 'Please enter your name.'
+    if (!email) found.email = 'Please enter your email address.'
+    else if (!EMAIL_SHAPE.test(email)) found.email = 'Please enter a valid email, for example name@business.com.'
     if (form.password.length < 8) found.password = 'Please use at least 8 characters.'
     if (form.confirm !== form.password) found.confirm = "The two passwords don't match."
     return found
@@ -33,8 +40,8 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       const { data } = await api.post('/register', {
-        name: form.name,
-        email: form.email,
+        name: form.name.trim(),
+        email: form.email.trim(),
         password: form.password,
         password_confirmation: form.confirm,
       })
@@ -43,14 +50,17 @@ export default function RegisterPage() {
       navigate('/setup')
     } catch (err) {
       const status = err.response?.status
-      const serverErrors = err.response?.data?.errors ?? {}
+      const serverErrors = err.response?.data?.errors
 
       if (!err.response) {
         setErrors({ form: 'You seem to be offline. Check your connection and try again.' })
-      } else if (status === 422 && serverErrors.email) {
-        setErrors({ email: 'An account with this email already exists. Try logging in.' })
-      } else if (status === 422) {
-        setErrors({ form: 'Please check your details and try again.' })
+      } else if (status === 422 && serverErrors) {
+        // Show the server's own message under each field, for example "already exists" or "not valid"
+        const fromServer = {}
+        for (const [field, messages] of Object.entries(serverErrors)) {
+          fromServer[field === 'password_confirmation' ? 'confirm' : field] = messages[0]
+        }
+        setErrors(fromServer)
       } else if (status === 429) {
         setErrors({ form: 'Too many attempts. Please wait a minute and try again.' })
       } else {
@@ -76,7 +86,15 @@ export default function RegisterPage() {
           <p className="text-muted">Free to use. Set up in under two minutes.</p>
         </div>
 
-        <Input label="Your name" name="name" autoComplete="name" value={form.name} onChange={update} required />
+        <Input
+          label="Your name"
+          name="name"
+          autoComplete="name"
+          value={form.name}
+          onChange={update}
+          error={errors.name}
+          required
+        />
         <Input
           label="Email address"
           name="email"

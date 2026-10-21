@@ -11,11 +11,17 @@ class AuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
-        // Check the input first; Laravel returns a 422 error if a rule fails
-        $data = $request->validate([
+                $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'name.required' => 'Please enter your name.',
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Please enter a valid email, for example name@business.com.',
+            'email.unique' => 'An account with this email already exists. Try logging in.',
+            'password.min' => 'Please use at least 8 characters.',
+            'password.confirmed' => "The two passwords don't match.",
         ]);
 
         // The password is hashed automatically by the User model

@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import api from '../lib/api'
 import Button from '../components/ui/Button'
 import ResultView from '../components/tool/ResultView'
+import EditForm from '../components/tool/EditForm'
 import { TOOL_INFO, shortDate } from '../lib/content'
 
-// output_text is usually a JSON string. After an edit it is plain text, so parsing may fail.
+// output_text is a JSON string. Items edited before the edit form existed are plain text, so parsing may fail.
 function parse(text) {
   try {
     const value = JSON.parse(text)
@@ -15,7 +16,7 @@ function parse(text) {
   }
 }
 
-// Turn a result into easy-to-read text, for the edit box and for "Copy all"
+// Turn a result into easy-to-read text, for "Copy all"
 function toPlainText(result) {
   if (result.headline) {
     return [result.headline, result.primary_text, result.call_to_action].filter(Boolean).join('\n\n')
@@ -30,6 +31,36 @@ function toPlainText(result) {
     return [result.goal && `Goal: ${result.goal}`, ...weeks].filter(Boolean).join('\n\n')
   }
   return JSON.stringify(result, null, 2)
+}
+
+// The five shapes the edit form knows; anything else is edited as plain text
+function hasKnownShape(result) {
+  return Boolean(
+    result &&
+      ('headline' in result ||
+        ['captions', 'hashtags', 'subject_lines', 'weeks'].some((key) => Array.isArray(result[key]))),
+  )
+}
+
+// Before saving: trim spaces and drop empty hashtags or empty action lines
+function tidy(value) {
+  if (typeof value === 'string') return value.trim()
+  if (Array.isArray(value)) return value.map(tidy).filter((part) => part !== '')
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, tidy(part)]))
+  }
+  return value
+}
+
+// True if any box was left empty (an empty headline, a week with no actions...)
+function hasEmpty(value) {
+  if (typeof value === 'string') return value === ''
+  if (Array.isArray(value)) return value.length === 0 || value.some(hasEmpty)
+  if (value && typeof value === 'object') {
+    // "channels" is extra information from the AI, so it may be empty
+    return Object.entries(value).some(([key, part]) => key !== 'channels' && hasEmpty(part))
+  }
+  return false
 }
 
 // There is no "get one item" API, so we look through the history pages for this id
@@ -53,7 +84,7 @@ export default function HistoryItemPage() {
   const [item, setItem] = useState(handedOver && String(handedOver.id) === id ? handedOver : null)
   const [notFound, setNotFound] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState('') // an object for the edit form, or text for the plain box
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
@@ -115,20 +146,27 @@ export default function HistoryItemPage() {
 
   function startEditing() {
     setConfirming(false)
-    setDraft(plainText)
+    // Known shapes get one box per piece; anything else gets one plain text box
+    setDraft(hasKnownShape(result) ? result : plainText)
     setError('')
     setEditing(true)
   }
 
   async function save() {
-    if (!draft.trim()) {
-      setError('Please write something before saving.')
+    const usingForm = typeof draft !== 'string'
+    const cleaned = usingForm ? tidy(draft) : draft.trim()
+
+    if (usingForm ? hasEmpty(cleaned) : !cleaned) {
+      setError(usingForm ? "Please don't leave any box empty." : 'Please write something before saving.')
       return
     }
+
     setSaving(true)
     setError('')
     try {
-      const { data } = await api.put(`/content/${item.id}`, { output_text: draft })
+      // The form's pieces are saved as JSON again, so the layout stays the same
+      const outputText = usingForm ? JSON.stringify(cleaned) : cleaned
+      const { data } = await api.put(`/content/${item.id}`, { output_text: outputText })
       // The answer doesn't include the tool name, so we keep the old item and add the new text
       setItem({ ...item, ...data })
       setEditing(false)
@@ -233,21 +271,26 @@ export default function HistoryItemPage() {
       <section aria-label="Content" className={`border border-line border-t-4 ${tool?.bar ?? 'border-t-ink'} p-6 md:p-8`}>
         {editing ? (
           <div className="flex flex-col gap-4">
-            <label htmlFor="edit-text" className="eyebrow text-muted">
-              Edit your text
-            </label>
-            <textarea
-              id="edit-text"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={12}
-              aria-invalid={Boolean(error)}
-              aria-describedby="edit-hint"
-              className="w-full p-4 border border-ink bg-paper text-[16px] font-light leading-relaxed outline-none focus:outline-2 focus:outline-offset-2 focus:outline-ink"
-            />
-            <p id="edit-hint" className="text-[13px] text-muted">
-              Once you save, this becomes your own text, shown in one block.
-            </p>
+            {typeof draft !== 'string' ? (
+              <>
+                <EditForm value={draft} onChange={setDraft} />
+                <p className="text-[13px] text-muted">Change any box you like. The layout stays the same.</p>
+              </>
+            ) : (
+              <>
+                <label htmlFor="edit-text" className="eyebrow text-muted">
+                  Edit your text
+                </label>
+                <textarea
+                  id="edit-text"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={12}
+                  aria-invalid={Boolean(error)}
+                  className="w-full p-4 border border-ink bg-paper text-[16px] font-light leading-relaxed outline-none focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+                />
+              </>
+            )}
             {error && (
               <p role="alert" className="text-error">
                 {error}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/layout/AuthLayout'
 import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
@@ -28,6 +28,9 @@ function checkFields(email, password) {
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  // ?expired=1 means the app sent us here because the old login ran out (after 7 days)
+  const [searchParams] = useSearchParams()
+  const expired = searchParams.get('expired') === '1'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -71,6 +74,12 @@ export default function LoginPage() {
           </h1>
           <p className="text-muted">Log in to keep growing your business.</p>
         </div>
+
+        {expired && !error && (
+          <p role="status" className="text-[14px] bg-cream px-4 py-3">
+            Your login has expired. Please log in again to keep going.
+          </p>
+        )}
 
         <Input
           label="Email address"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import Button from '../components/ui/Button'
 import ResultView from '../components/tool/ResultView'
@@ -7,9 +7,17 @@ import ResultView from '../components/tool/ResultView'
 // Shown one after another while the AI is writing, as in the page plan
 const LOADING_LINES = ['Reading your profile…', 'Finding the right words…', 'Polishing it up…']
 
+// The owner's own request for this piece of content; the backend allows up to 500 characters
+const BRIEF_LIMIT = 500
+
 // Friendly words for each thing that can go wrong
 function errorMessage(err) {
   if (!err.response) return 'You seem to be offline. Check your connection and try again.'
+  // Laravel's own friendly message, for example "Please keep your request under 500 characters."
+  if (err.response.status === 422) {
+    const errors = err.response.data?.errors ?? {}
+    return Object.values(errors)[0]?.[0] ?? 'Please check what you typed and try again.'
+  }
   if (err.response.status === 429) return "You've created a lot today! Please wait a minute before the next one."
   if (err.response.status === 503) return "We couldn't write that just now. Please try again in a moment."
   return 'Something went wrong on our side. Your work is safe; please try again.'
@@ -17,7 +25,10 @@ function errorMessage(err) {
 
 // One page for all five tools. Each tool passes in its own words, colour and content type.
 export default function ToolPage({ contentType, num, name, title, intro, buttonLabel, previewTitle, tip, dot, bar }) {
+  // A lesson's "Try it" button can open a tool with an example request filled in (?brief=...)
+  const [searchParams] = useSearchParams()
   const [profile, setProfile] = useState(null)
+  const [brief, setBrief] = useState(searchParams.get('brief') ?? '')
   const [result, setResult] = useState(null)
   const [fromCache, setFromCache] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -40,6 +51,10 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
   }, [loading])
 
   async function generate() {
+    if (brief.length > BRIEF_LIMIT) {
+      setError(`Please keep your request under ${BRIEF_LIMIT} characters.`)
+      return
+    }
     setLoading(true)
     setLoadingLine(0)
     setError('')
@@ -47,6 +62,8 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
       const { data } = await api.post('/generate', {
         business_profile_id: profile.id,
         content_type: contentType,
+        // Optional; an empty request is sent as null
+        brief: brief.trim() || null,
       })
       // output_text arrives as a JSON string, so we turn it back into an object
       setResult(JSON.parse(data.content.output_text))
@@ -98,8 +115,26 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
       </div>
 
       <div className="flex flex-wrap gap-10 items-start">
-        {/* Left: the button and the tutor's note */}
-        <div className="flex-[1_1_300px] flex flex-col gap-6">
+        {/* Left: the owner's request, the button and the tutor's note */}
+        <div className="flex-[1_1_300px] min-w-0 flex flex-col gap-6">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="brief" className="eyebrow text-muted">
+              What do you need this time? (optional)
+            </label>
+            <textarea
+              id="brief"
+              value={brief}
+              onChange={(e) => setBrief(e.target.value)}
+              rows={4}
+              aria-describedby="brief-hint"
+              placeholder="In your own words, for example: Eid sale, 20% off all cakes, order by 25 March"
+              className="w-full p-3 border border-ink bg-paper text-[16px] font-light leading-relaxed outline-none focus:outline-2 focus:outline-offset-2 focus:outline-ink placeholder:text-muted/60"
+            />
+            <p id="brief-hint" className={`text-[12px] ${brief.length > BRIEF_LIMIT ? 'text-error' : 'text-muted'}`}>
+              {brief.length} / {BRIEF_LIMIT} characters · Add offers, products, dates or places. Leave empty for general content.
+            </p>
+          </div>
+
           <Button onClick={generate} disabled={!profile || loading} fullWidth>
             {loading ? LOADING_LINES[loadingLine] : result ? 'Write again' : buttonLabel}
           </Button>
@@ -132,7 +167,7 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
             {result && (
               <span className="eyebrow text-muted flex items-center gap-2">
                 {fromCache && <span className="text-gold" aria-hidden="true">✦</span>}
-                {fromCache ? 'Ready instantly · saved earlier' : 'Saved to your history'}
+                {fromCache ? 'AI busy · your last saved version' : 'Saved to your history'}
               </span>
             )}
           </div>

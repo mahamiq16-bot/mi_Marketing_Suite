@@ -30,4 +30,20 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// These pages answer 401 for a wrong password, which is not an expired login
+const LOGIN_REQUESTS = ['/login', '/register', '/forgot-password', '/reset-password']
+
+// After each answer: if the login has expired (401), forget the old token and go to Log in
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const expired = error.response?.status === 401 && !LOGIN_REQUESTS.includes(error.config?.url)
+    if (expired && getToken()) {
+      clearToken()
+      window.location.assign('/login?expired=1')
+    }
+    return Promise.reject(error)
+  },
+)
+
 export default api

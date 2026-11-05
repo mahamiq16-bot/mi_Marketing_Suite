@@ -20,6 +20,10 @@ class ContentController extends Controller
         $data = $request->validate([
             'business_profile_id' => 'required|integer',
             'content_type' => 'required|string|exists:content_types,slug',
+            // Optional: what the owner needs this time, in their own words (FR-3, FR-4)
+            'brief' => 'nullable|string|max:500',
+        ], [
+            'brief.max' => 'Please keep your request under 500 characters.',
         ]);
 
         // Searching inside the user's own profiles gives 404 for someone else's
@@ -28,49 +32,44 @@ class ContentController extends Controller
         $type = ContentType::where('slug', $data['content_type'])->firstOrFail();
 
         $ai = new OpenAIService;
-        $built = $ai->buildPrompt($profile, $type);
+        $built = $ai->buildPrompt($profile, $type, $data['brief'] ?? null);
 
         // Same mode, type and prompt always give the same fingerprint
         $hash = hash('sha256', config('ai.mode') . '|' . $type->id . '|' . $built['prompt']);
 
-        $cached = ContentCache::where('prompt_hash', $hash)->first();
-
-        // An out-of-date entry is removed, so a fresh answer is made below.
-        // Entries with no expiry date (made before Day 16) never expire.
-        if ($cached && $cached->expires_at && $cached->expires_at->isPast()) {
-            $cached->delete();
-            $cached = null;
-        }
-
-        if ($cached) {
-            // No AI call, so no cost
-            $cached->increment('hit_count');
-
-            $original = $cached->generatedContent;
-
-            $content = $this->saveContent($request, $profile, $type, $built['prompt'], $original->output_text, $original->provider, true, $start);
-
-            return response()->json(['content' => $content, 'from_cache' => true]);
-        }
-
+        // Always ask the AI first, so every click gives fresh content
         try {
             $text = $ai->generate($built['prompt'], $built['token_limit'], $built['required_keys']);
         } catch (\Exception $e) {
-            // Details are already in the log; the user gets a plain message
+            // The AI is down: hand back the last saved answer for this exact request, if there is one
+            $backup = ContentCache::where('prompt_hash', $hash)
+                ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->first();
+
+            if ($backup && $backup->generatedContent) {
+                $backup->increment('hit_count');
+
+                // Not saved again, so History never gets a duplicate
+                return response()->json(['content' => $backup->generatedContent, 'from_cache' => true]);
+            }
+
+            // No backup either: details are already in the log; the user gets a plain message
             return response()->json(['message' => 'The AI service is busy right now. Please try again in a minute.'], 503);
         }
 
         $content = $this->saveContent($request, $profile, $type, $built['prompt'], $text, $ai->lastProvider(), false, $start);
 
-        // Remember this fingerprint until it expires (AI_CACHE_DAYS, 7 by default)
-        ContentCache::create([
-            'business_profile_id' => $profile->id,
-            'content_type_id' => $type->id,
-            'prompt_hash' => $hash,
-            'generated_content_id' => $content->id,
-            'cached_at' => now(),
-            'expires_at' => now()->addDays(config('ai.cache_days')),
-        ]);
+        // Keep the newest answer as the backup for this exact request (AI_CACHE_DAYS, 7 by default)
+        ContentCache::updateOrCreate(
+            ['prompt_hash' => $hash],
+            [
+                'business_profile_id' => $profile->id,
+                'content_type_id' => $type->id,
+                'generated_content_id' => $content->id,
+                'cached_at' => now(),
+                'expires_at' => now()->addDays(config('ai.cache_days')),
+            ]
+        );
 
         return response()->json([
             'content' => $content,

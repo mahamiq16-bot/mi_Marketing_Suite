@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\ContentTypeSeeder;
 use Database\Seeders\PromptSchemaTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -69,38 +70,118 @@ class ContentTest extends TestCase
         $this->assertTrue(ContentCache::first()->expires_at->isFuture());
     }
 
-    // FR-8: the same request again is served from the cache
-    public function test_repeat_request_is_served_from_cache(): void
+    // FR-8 (changed after testing): the same request again makes fresh content, not a copy
+    public function test_repeat_request_makes_fresh_content(): void
     {
         $first = $this->generate();
         $second = $this->generate();
 
-        // Assert: 200 not 201, marked as cached, same text
-        $second->assertStatus(200);
-        $second->assertJson(['from_cache' => true]);
-        $this->assertSame($first->json('content.output_text'), $second->json('content.output_text'));
+        // Assert: generated again (201), not taken from the cache
+        $second->assertStatus(201);
+        $second->assertJson(['from_cache' => false]);
 
-        // Assert: the cache entry counted the reuse, and history has both rows
-        $this->assertSame(1, ContentCache::first()->hit_count);
+        // Assert: two real results in history, and one backup entry pointing at the newest
         $this->assertDatabaseCount('generated_contents', 2);
-        $this->assertDatabaseHas('generated_contents', ['id' => $second->json('content.id'), 'is_cached' => true]);
+        $this->assertDatabaseCount('content_cache', 1);
+        $this->assertSame($second->json('content.id'), ContentCache::first()->generated_content_id);
     }
 
-    // FR-8: an expired entry is not reused; a fresh answer replaces it
-    public function test_expired_cache_entry_is_regenerated(): void
+    // FR-8: when every AI provider is down, the last saved answer is used as a backup
+    public function test_cache_is_used_as_a_backup_when_the_ai_is_down(): void
     {
-        $this->generate();
+        // Live mode with made-up keys, so no real AI is ever called
+        config([
+            'ai.mode' => 'live',
+            'ai.groq_key' => 'test-groq-key',
+            'ai.groq_model' => 'groq-test-model',
+            'ai.groq_base_url' => 'https://api.groq.com/openai/v1',
+            'ai.openrouter_key' => 'test-openrouter-key',
+            'ai.openrouter_model' => 'openrouter-test-model',
+            'ai.openrouter_base_url' => 'https://openrouter.ai/api/v1',
+        ]);
 
-        // Arrange: pretend the entry expired yesterday
-        ContentCache::first()->update(['expires_at' => now()->subDay()]);
+        $ad = '{"headline":"Fresh bread daily","primary_text":"Baked every morning.","call_to_action":"Order Now"}';
 
-        $response = $this->generate();
+        // First request: Groq answers. Second request: Groq and OpenRouter both fail.
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.groq.com/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => $ad]]]])
+                ->push([], 503),
+            'openrouter.ai/*' => Http::response([], 503),
+        ]);
 
-        // Assert: generated again (201), and the old entry was replaced, not duplicated
+        $first = $this->generate();
+        $first->assertStatus(201);
+
+        $backup = $this->generate();
+
+        // Assert: the saved answer comes back, marked as a backup, and no duplicate is saved
+        $backup->assertStatus(200);
+        $backup->assertJson(['from_cache' => true]);
+        $this->assertSame($first->json('content.output_text'), $backup->json('content.output_text'));
+        $this->assertDatabaseCount('generated_contents', 1);
+        $this->assertSame(1, ContentCache::first()->hit_count);
+    }
+
+    // FR-3, FR-4: the owner's own request is added to the prompt
+    public function test_owner_request_is_added_to_the_prompt(): void
+    {
+        $response = $this->postJson('/api/generate', [
+            'business_profile_id' => $this->profileId,
+            'content_type' => 'facebook_ad',
+            'brief' => 'Eid sale, 20% off all cakes this week',
+        ]);
+
         $response->assertStatus(201);
-        $response->assertJson(['from_cache' => false]);
-        $this->assertDatabaseCount('content_cache', 1);
-        $this->assertTrue(ContentCache::first()->expires_at->isFuture());
+        $prompt = $response->json('content.prompt_input');
+        $this->assertStringContainsString("THE OWNER'S REQUEST", $prompt);
+        $this->assertStringContainsString('Eid sale, 20% off all cakes this week', $prompt);
+    }
+
+    // With no request, the prompt is the same as before
+    public function test_empty_request_leaves_the_prompt_unchanged(): void
+    {
+        $response = $this->postJson('/api/generate', [
+            'business_profile_id' => $this->profileId,
+            'content_type' => 'facebook_ad',
+            'brief' => '   ',
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertStringNotContainsString("THE OWNER'S REQUEST", $response->json('content.prompt_input'));
+    }
+
+    // A different brief is a different request, so it gets its own backup entry
+    public function test_different_briefs_are_kept_separately(): void
+    {
+        $this->postJson('/api/generate', [
+            'business_profile_id' => $this->profileId,
+            'content_type' => 'facebook_ad',
+            'brief' => 'New chocolate cake',
+        ])->assertStatus(201);
+
+        $this->postJson('/api/generate', [
+            'business_profile_id' => $this->profileId,
+            'content_type' => 'facebook_ad',
+            'brief' => 'Free delivery this weekend',
+        ])->assertStatus(201);
+
+        $this->assertDatabaseCount('content_cache', 2);
+    }
+
+    // Validation: a very long request is refused kindly, and nothing is generated
+    public function test_long_request_is_refused(): void
+    {
+        $response = $this->postJson('/api/generate', [
+            'business_profile_id' => $this->profileId,
+            'content_type' => 'facebook_ad',
+            'brief' => str_repeat('a', 501),
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('errors.brief.0', 'Please keep your request under 500 characters.');
+        $this->assertDatabaseCount('generated_contents', 0);
     }
 
     // FR-5 and FR-8: edited text is never handed out as a cached AI answer

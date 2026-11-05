@@ -25,8 +25,8 @@ class OpenAIService
     // Which provider answered the last request: mock, groq or openrouter
     private string $lastProvider = 'mock';
 
-    // Turn a profile and a content type into a finished prompt
-    public function buildPrompt(BusinessProfile $profile, ContentType $type): array
+    // Turn a profile and a content type (plus the owner's own request, if any) into a finished prompt
+    public function buildPrompt(BusinessProfile $profile, ContentType $type, ?string $brief = null): array
     {
         // Try the profile's own industry first, then fall back to General
         $template = PromptSchemaTemplate::where('content_type_id', $type->id)
@@ -63,6 +63,14 @@ class OpenAIService
         ];
 
         $prompt = str_replace(array_keys($blanks), array_values($blanks), $template->template_text);
+
+        // The owner's own words about what they need this time (FR-3, FR-4), for example
+        // "Eid sale, 20% off all cakes, order by 25 March". The AI must build the content around it.
+        if ($brief !== null && trim($brief) !== '') {
+            $prompt .= "\n\nTHE OWNER'S REQUEST (follow it closely)\n" . trim($brief)
+                . "\nWrite the content about exactly this request. Use its details (offers, products, dates, places) where they fit, "
+                . "and do not invent prices, discounts or dates that are not given. Keep the same JSON format.";
+        }
 
         return [
             'prompt' => $prompt,

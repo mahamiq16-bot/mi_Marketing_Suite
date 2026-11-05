@@ -64,6 +64,13 @@ function check(form, industry) {
   return found
 }
 
+// Same rules as the backend, so people see the message before anything is sent
+function checkName(name) {
+  if (!name.trim()) return 'Please enter your name.'
+  if (name.trim().length > 255) return 'Please keep your name under 255 characters.'
+  return ''
+}
+
 export default function SettingsPage() {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
@@ -72,6 +79,12 @@ export default function SettingsPage() {
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+
+  // Account name form (separate from the business profile)
+  const [name, setName] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [savingName, setSavingName] = useState(false)
+  const [nameSaved, setNameSaved] = useState(false)
 
   // Load the account and the business profile together
   useEffect(() => {
@@ -82,6 +95,7 @@ export default function SettingsPage() {
           return
         }
         setUser(userRes.data)
+        setName(userRes.data.name ?? '')
         setProfile(profilesRes.data[0])
         setForm(toForm(profilesRes.data[0]))
       })
@@ -111,6 +125,32 @@ export default function SettingsPage() {
     setForm({ ...form, [field]: value })
     setErrors({ ...errors, [field]: undefined })
     setSaved(false)
+  }
+
+  async function saveName(event) {
+    event.preventDefault()
+    const problem = checkName(name)
+    setNameError(problem)
+    if (problem) return
+
+    setSavingName(true)
+    try {
+      // Laravel trims, checks and saves the name, then sends back the updated user
+      const { data } = await api.put('/user', { name: name.trim() })
+      setUser(data.user)
+      setName(data.user.name)
+      setNameSaved(true)
+    } catch (err) {
+      if (err.response?.status === 422) {
+        setNameError(err.response.data?.errors?.name?.[0] ?? 'Please enter your name.')
+      } else if (!err.response) {
+        setNameError('You seem to be offline. Check your connection and try again.')
+      } else {
+        setNameError('Something went wrong on our side. Please try again.')
+      }
+    } finally {
+      setSavingName(false)
+    }
   }
 
   async function save(event) {
@@ -157,15 +197,40 @@ export default function SettingsPage() {
       </h1>
 
       <div className="flex flex-wrap gap-12 items-start">
-        {/* Account: shown, not editable yet */}
+        {/* Account: the name can be changed here, the email is shown only */}
         <section aria-labelledby="account-heading" className="flex-[1_1_220px] max-w-70 border-t border-ink pt-5 flex flex-col gap-4">
           <h2 id="account-heading" className="eyebrow font-sans">
             Account
           </h2>
-          <div className="flex flex-col gap-1">
-            <p className="eyebrow text-muted">Name</p>
-            <p>{user?.name}</p>
-          </div>
+
+          <form onSubmit={saveName} noValidate className="flex flex-col gap-3">
+            <Input
+              label="Name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setNameError('')
+                setNameSaved(false)
+              }}
+              error={nameError}
+            />
+            <div className="flex flex-col gap-3">
+              <Button type="submit" disabled={savingName || name.trim() === (user?.name ?? '')}>
+                {savingName ? 'Saving…' : 'Save name'}
+              </Button>
+              <p role="status" aria-live="polite">
+                {nameSaved && (
+                  <span className="flex items-center gap-2.5 px-4.5 py-3 bg-ink text-paper text-[14px]">
+                    <span className="text-mint">✓</span>
+                    Your name is updated.
+                  </span>
+                )}
+              </p>
+            </div>
+          </form>
+
           <div className="flex flex-col gap-1">
             <p className="eyebrow text-muted">Email</p>
             <p className="break-all">{user?.email}</p>

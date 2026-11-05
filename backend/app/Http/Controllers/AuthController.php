@@ -11,7 +11,7 @@ class AuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
-                $data = $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
@@ -65,4 +65,24 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logged out']);
-    }}
+    }
+
+    public function updateName(Request $request): JsonResponse
+    {
+        // Trim spaces first, so "   " counts as empty
+        $request->merge(['name' => trim((string) $request->input('name'))]);
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+        ], [
+            'name.required' => 'Please enter your name.',
+            'name.max' => 'Please keep your name under 255 characters.',
+        ]);
+
+        // Only the logged-in user's own name can change
+        $user = $request->user();
+        $user->update(['name' => $data['name']]);
+
+        return response()->json(['user' => $user]);
+    }
+}

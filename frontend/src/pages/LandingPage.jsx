@@ -180,7 +180,7 @@ export default function LandingPage() {
 
           <footer className="w-full mt-14 pt-6 border-t border-paper/20 flex flex-wrap items-center justify-between gap-4 eyebrow opacity-80">
             <Logo variant="lockup" />
-            <span>A final-year project by Maham Iqbal</span>
+            <span>MI</span>
             <span>© 2026</span>
           </footer>
         </div>

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,6 +18,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The reset email links to the React page, not to a Laravel page
+        ResetPassword::createUrlUsing(function (User $user, string $token) {
+            return config('app.frontend_url') . '/reset-password?token=' . $token . '&email=' . urlencode($user->email);
+        });
+
+        // Password reset: 5 a minute per connection, so nobody can flood someone's inbox
+        RateLimiter::for('password', function (Request $request) {
+            return Limit::perMinute(5)
+                ->by($request->ip())
+                ->response(fn (Request $request, array $headers) => response()->json(
+                    ['message' => 'Too many attempts. Please wait a minute and try again.'], 429, $headers
+                ));
+        });
+
         // Login: 5 tries a minute per email and connection, to slow down password guessing
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)

@@ -64,7 +64,7 @@ export default function LoginPage() {
     <AuthLayout
       image={loginPhoto}
       photo="[Black and white photo: a shop owner turning the sign to OPEN]"
-      quote="“Every small business has a story worth telling.”"
+      quote={'\u201CEvery small business has a story worth telling.\u201D'}
       quoteLabel="The MI Studio promise"
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
@@ -99,6 +99,12 @@ export default function LoginPage() {
           error={fieldErrors.password}
           required
         />
+
+        <p className="text-sm text-muted -mt-3">
+          <Link to="/forgot-password" className="text-ink underline underline-offset-4">
+            Forgot your password?
+          </Link>
+        </p>
 
         {error && (
           <p role="alert" className="text-[14px] text-error bg-cream px-4 py-3">

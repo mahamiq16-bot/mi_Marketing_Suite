@@ -1,23 +1,14 @@
 <?php
 
 return [
-    // mock, groq or openai
-    'mode' => env('AI_MODE', 'mock'),
+    'mode'       => env('AI_MODE', 'mock'),
+    'groq_key'   => env('GROQ_API_KEY'),
+    'groq_model' => env('GROQ_MODEL', 'llama-3.1-8b-instant'),
+    'or_key'     => env('OPENROUTER_API_KEY'),
+    'or_model'   => env('OPENROUTER_MODEL', 'mistralai/mistral-7b-instruct'),
 
-    // Groq: the main provider
-    'groq_key' => env('GROQ_API_KEY'),
-    'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
-    'groq_base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
-
-    // OpenRouter: the fallback provider, using a free model
-    'openrouter_key' => env('OPENROUTER_API_KEY'),
-    'openrouter_model' => env('OPENROUTER_MODEL'),
-    'openrouter_base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
-
-    // OpenAI: kept for a future paid option
-    'openai_key' => env('OPENAI_API_KEY'),
-    'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
-    
-       // How many days a cached answer is reused before a fresh one is made
-       'cache_days' => (int) env('AI_CACHE_DAYS', 7),
+    'cloudflare_account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+    'cloudflare_token'      => env('CLOUDFLARE_API_TOKEN'),
+    'image_model'           => env('IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
+    'image_steps'           => (int) env('IMAGE_STEPS', 4),
 ];

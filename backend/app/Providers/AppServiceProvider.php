@@ -63,5 +63,19 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perDay(100)->by('day:' . $userId)->response($tooMany),
             ];
         });
+
+        // Images: 5 a minute, 20 a day per user, to protect the free Cloudflare quota
+        RateLimiter::for('images', function (Request $request) {
+            $userId = (string) $request->user()?->id;
+
+            $tooMany = fn (Request $request, array $headers) => response()->json(
+                ['message' => 'You have reached the image limit for now. Please try again later.'], 429, $headers
+            );
+
+            return [
+                Limit::perMinute(5)->by('img-minute:' . $userId)->response($tooMany),
+                Limit::perDay(20)->by('img-day:' . $userId)->response($tooMany),
+            ];
+        });
     }
 }

@@ -72,6 +72,12 @@ class OpenAIService
                 . "and do not invent prices, discounts or dates that are not given. Keep the same JSON format.";
         }
 
+        // Inject the industry tone so the AI writes in the right voice for this business
+        $tones = require config_path('industry_tones.php');
+        $key   = strtolower(trim($profile->industry ?? ''));
+        $tone  = $tones[$key] ?? $tones['default'];
+        $prompt .= "\n\nTONE INSTRUCTION\n" . $tone;
+
         return [
             'prompt' => $prompt,
             'token_limit' => $template->token_limit,

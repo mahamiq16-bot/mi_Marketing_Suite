@@ -1,0 +1,69 @@
+Add industry themes, doodles and dark mode toggle (Part 6) Maham Iqbal UP koko1847506@gmail.com
+Add image generation tool and fix cache_days config Maham Iqbal UP koko1847506@gmail.com
+Add image generation tool (Cloudflare FLUX.1 schnell) Maham Iqbal UP koko1847506@gmail.com
+Shorten landing page footer credit Maham Iqbal UP koko1847506@gmail.com
+New Implementations: forgot and reset password (controller, tests, pages, routes, login link) Maham Iqbal UP koko1847506@gmail.com
+New Implementations: edit account name (PUT /user, AccountNameTest, Settings name form) Maham Iqbal UP koko1847506@gmail.com
+New Implementation : Fresh content every time with cache as backup, owner request box, and expired login redirect Maham Iqbal UP koko1847506@gmail.com
+Keep history layout after editing Maham Iqbal UP koko1847506@gmail.com
+Fixed deleted history item opening again with the Back button Maham Iqbal UP koko1847506@gmail.com
+Fix latest work rows overflowing on small phones Maham Iqbal UP koko1847506@gmail.com
+Added landing page for new visitors Maham Iqbal UP koko1847506@gmail.com
+Added  delete for saved content, with confirmation and tests Maham Iqbal UP koko1847506@gmail.com
+Raise the guidance budget limit to 99,999,999 Maham Iqbal UP koko1847506@gmail.com
+Added friendly 404 page for unknown addresses Maham Iqbal UP koko1847506@gmail.com
+Extra Feature: Added target area and currency choice to setup, settings, budget page and dashboard Maham Iqbal UP koko1847506@gmail.com
+Extra Feature: Added target area and currency to business profiles, with budget bands per currency Maham Iqbal UP koko1847506@gmail.com
+Add settings page to edit the business profile Maham Iqbal UP koko1847506@gmail.com
+Add budget planner with donut chart and what-if budget Maham Iqbal UP koko1847506@gmail.com
+Fix unused assignment warning in HistoryItemPage Maham Iqbal UP koko1847506@gmail.com
+Created history list with search, filters and pages, plus history item page with copy and edit Maham Iqbal UP koko1847506@gmail.com
+Added Facebook ad, hashtags, email subjects and 4-week plan tool pages Maham Iqbal UP koko1847506@gmail.com
+Fix ESLint set-state-in-effect warnings and Tailwind class suggestions Maham Iqbal UP koko1847506@gmail.com
+ToolPage round 2 with ResultView, copy toast and loading messages Maham Iqbal UP koko1847506@gmail.com
+Shared ToolPage with ResultView, copy toast, loading messages and cache badge Maham Iqbal UP koko1847506@gmail.com
+Dashboard with brand card, getting started, five tool cards, latest work and budget teaser Maham Iqbal UP koko1847506@gmail.com
+Done with profile setup wizard saving to POST /profiles; route new users through setup Maham Iqbal UP koko1847506@gmail.com
+Logo component, AppLayout top navigation, Logged out page; fix route guards Maham Iqbal UP koko1847506@gmail.com
+Protected and guest routes, Register page connected to API Maham Iqbal UP koko1847506@gmail.com
+Connect Log in to Laravel API (token auth), login photo, test dashboard Maham Iqbal UP koko1847506@gmail.com
+Router, AuthLayout, Login page UI and MI Studio favicon Maham Iqbal UP koko1847506@gmail.com
+Tidy comment indentation in sanctum config Maham Iqbal UP koko1847506@gmail.com
+Add Input and Chip components Maham Iqbal UP koko1847506@gmail.com
+VS Code settings for Tailwind CSS, tidy test page Maham Iqbal UP koko1847506@gmail.com
+Added Button component with springy hover motion Maham Iqbal UP koko1847506@gmail.com
+Added React Router, axios and MI Studio design tokens Maham Iqbal UP koko1847506@gmail.com
+API reference, project README and folder READMEs for Iteration 1 Maham Iqbal UP koko1847506@gmail.com
+AiServiceTest: fake AI replies to test fallback, validation and 503 without API calls Maham Iqbal UP koko1847506@gmail.com
+Security pass: rate limits, token expiry, description limit, SecurityTest Maham Iqbal UP koko1847506@gmail.com
+Rule-based budget guidance with industry groups, guidance endpoint and GuidanceTest Maham Iqbal UP koko1847506@gmail.com
+History filters by type, profile and search, with pagination and HistoryTest Maham Iqbal UP koko1847506@gmail.com
+Type route ids as integers and reject non-numeric ids with 404 Maham Iqbal UP koko1847506@gmail.com
+Document AI_CACHE_DAYS in .env.example Maham Iqbal UP koko1847506@gmail.com
+Cache expiry, provider and response time tracking, ContentTest feature tests Maham Iqbal UP koko1847506@gmail.com
+Add ai:samples command and raise token limits for reasoning model Maham Iqbal UP koko1847506@gmail.com
+Controller passes required JSON keys to AI service Maham Iqbal UP koko1847506@gmail.com
+Structured prompt templates with JSON output and reply validation Maham Iqbal UP koko1847506@gmail.com
+Add Groq to OpenRouter fallback with provider tracking and friendly AI error Maham Iqbal UP koko1847506@gmail.com
+Document AI provider settings in .env.example Maham Iqbal UP koko1847506@gmail.com
+Added OpenRourer fallback and base URL to AI Config Maham Iqbal UP koko1847506@gmail.com
+Updated .env.example to MySQL with placeholder Groq model Maham Iqbal UP koko1847506@gmail.com
+Add ProfileTest feature tests for create, validation and ownership Maham Iqbal UP koko1847506@gmail.com
+Add MySQL test database and AuthTest feature tests Maham Iqbal UP koko1847506@gmail.com
+Move profile validation into BusinessProfileRequest with plain-English messages Maham Iqbal UP koko1847506@gmail.com
+Call content type and template seeders from DatabaseSeeder Maham Iqbal UP koko1847506@gmail.com
+Connected  React to Laravel API via Vite proxy Maham Iqbal UP koko1847506@gmail.com
+Set up React frontend with Vite and Tailwind Maham Iqbal UP koko1847506@gmail.com
+Fix hasOne and ContentType cache relation, add casts Maham Iqbal UP koko1847506@gmail.com
+Add edit endpoint for saved content Maham Iqbal UP koko1847506@gmail.com
+ Added history endpoint Maham Iqbal UP koko1847506@gmail.com
+Added ContentController generate with cache Maham Iqbal UP koko1847506@gmail.com
+ Generate with groq and mock modes Maham Iqbal UP koko1847506@gmail.com
+ Added prompt template seeder Maham Iqbal UP koko1847506@gmail.com
+ Added  profile endpoints and fix model fillable Maham Iqbal UP koko1847506@gmail.com
+ Added register, login and logout endpoints Maham Iqbal UP koko1847506@gmail.com
+ Added relationships to user models Maham Iqbal UP koko1847506@gmail.com
+Added Eloquent model and content typ seeder Maham Iqbal UP koko1847506@gmail.com
+Added migrations for the six ERD tables Maham Iqbal UP koko1847506@gmail.com
+Created Laravel API in the backend Maham Iqbal UP koko1847506@gmail.com
+Initial project structure: backend and frontend folders with .gitignore Maham Iqbal UP koko1847506@gmail.com

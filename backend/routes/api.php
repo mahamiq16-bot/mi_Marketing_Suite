@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\GuidanceController;
 use App\Http\Controllers\ImageController;
+use App\Http\Controllers\LearnController;
 use App\Http\Controllers\PasswordResetController;
 
 Route::get('/user', function (Request $request) {
@@ -43,4 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Image generation
     Route::post('/images', [ImageController::class, 'generate'])->middleware('throttle:images');
+
+    // Learn section
+    Route::get('/learn', [LearnController::class, 'index']);
+    Route::get('/learn/{slug}', [LearnController::class, 'show']);
 });

@@ -17,6 +17,8 @@ import BudgetPage from './pages/BudgetPage'
 import SettingsPage from './pages/SettingsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import LandingPage from './pages/LandingPage'
+import ImagePage from './pages/ImagePage'
+import LearnPage from './pages/LearnPage'
 
 export default function App() {
   return (
@@ -42,8 +44,9 @@ export default function App() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/history/:id" element={<HistoryItemPage />} />
           <Route path="/budget" element={<BudgetPage />} />
+          <Route path="/learn" element={<LearnPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          {/* The five tools: one ToolPage, different words and colours */}
+          {/* The six tools: one ToolPage, different words and colours */}
           <Route
             path="/create/facebook-ad"
             element={
@@ -134,6 +137,7 @@ export default function App() {
               />
             }
           />
+          <Route path="/create/image" element={<ImagePage />} />
         </Route>
       </Route>
 

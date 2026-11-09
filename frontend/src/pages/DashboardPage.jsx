@@ -5,7 +5,7 @@ import Chip from '../components/ui/Chip'
 import Button from '../components/ui/Button'
 import { money } from '../lib/currency'
 
-// The five tools, in the order of the mockup. Class names are written out in full
+// The six tools, in the order of the mockup. Class names are written out in full
 // so Tailwind can find them (it can't see class names that are built from pieces).
 const TOOLS = [
   {
@@ -32,6 +32,11 @@ const TOOLS = [
     num: 'V', name: '4-week plan', slug: 'campaign_strategy', path: '/create/campaign-plan',
     dot: 'bg-lemon', bar: 'group-hover:border-t-lemon group-focus-visible:border-t-lemon',
     text: 'A month of marketing, planned for you.', hover: 'What to post each week, and why →',
+  },
+  {
+    num: 'VI', name: 'Image', slug: 'image', path: '/create/image',
+    dot: 'bg-ink', bar: 'group-hover:border-t-ink group-focus-visible:border-t-ink',
+    text: 'A marketing image, made for your business.', hover: 'Generate and download in one click →',
   },
 ]
 
@@ -201,15 +206,15 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* The five tools */}
+      {/* The six tools */}
       <section aria-labelledby="tools-heading" className="flex flex-col gap-4">
         <div className="flex flex-wrap justify-between items-end gap-2">
           <h2 id="tools-heading" className="text-[32px] leading-none">
             Your studio
           </h2>
-          <p className="eyebrow text-muted">Five tools · no prompts needed</p>
+          <p className="eyebrow text-muted">Six tools · no prompts needed</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {TOOLS.map((tool) => (
             <Link
               key={tool.slug}

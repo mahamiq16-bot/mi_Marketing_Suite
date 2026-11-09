@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import Logo from '../ui/Logo'
 import api, { clearToken } from '../../lib/api'
@@ -10,19 +10,59 @@ const LINKS = [
   { to: '/learn', label: 'Learn' },
 ]
 
-// The link style, with an underline on the page you're on
-function linkClass({ isActive }) {
-  return `eyebrow py-1 border-b transition-colors ${
-    isActive ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
-  }`
+// Map the industry string saved in the profile to a CSS data-industry value
+function industrySlug(industry = '') {
+  const map = {
+    'Food and bakery':       'food-and-bakery',
+    'Clothing and fashion':  'clothing-and-fashion',
+    'Beauty and salon':      'beauty-and-salon',
+    'Café and restaurant':   'cafe-and-restaurant',
+    'Handmade and crafts':   'handmade-and-crafts',
+  }
+  return map[industry] ?? 'other'
+}
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('mi-theme')
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {}
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 export default function AppLayout() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [theme, setTheme] = useState(getInitialTheme)
+
+  // Apply dark/light theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try { localStorage.setItem('mi-theme', theme) } catch {}
+  }, [theme])
+
+  // Load profile and apply industry theme
+  useEffect(() => {
+    api.get('/profiles').then(({ data }) => {
+      const industry = data[0]?.industry ?? ''
+      document.documentElement.setAttribute('data-industry', industrySlug(industry))
+    }).catch(() => {})
+  }, [])
+
+  function toggleTheme() {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+  }
+
+  // The link style — active link uses accent colour via nav-active class
+  function linkClass({ isActive }) {
+    return `eyebrow py-1 border-b transition-colors ${
+      isActive
+        ? 'nav-active border-ink text-ink'
+        : 'border-transparent text-muted hover:text-ink'
+    }`
+  }
 
   async function logOut() {
-    // Tell Laravel to delete this token, then forget it here too
     await api.post('/logout').catch(() => {})
     clearToken()
     navigate('/logged-out')
@@ -36,7 +76,6 @@ export default function AppLayout() {
             <Logo variant="line" />
           </Link>
 
-          {/* Phones: a Menu button shows and hides the links */}
           <button
             type="button"
             className="eyebrow md:hidden min-h-11 px-3 border border-line"
@@ -59,7 +98,15 @@ export default function AppLayout() {
             ))}
           </nav>
 
-          <div className={`${menuOpen ? 'flex' : 'hidden'} md:flex gap-6`}>
+          <div className={`${menuOpen ? 'flex' : 'hidden'} md:flex items-center gap-6`}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="eyebrow py-1 text-muted hover:text-ink cursor-pointer"
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
             <NavLink to="/settings" className={linkClass}>
               Settings
             </NavLink>
@@ -70,7 +117,6 @@ export default function AppLayout() {
         </div>
       </header>
 
-      {/* The current page appears here */}
       <main className="flex-1 w-full max-w-295 mx-auto px-6 md:px-12 py-10 md:py-12">
         <Outlet />
       </main>

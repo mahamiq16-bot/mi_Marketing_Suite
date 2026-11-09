@@ -1,34 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap');
 @import "tailwindcss";
 
-/* MI Studio design tokens, taken from the final mockups */
 @theme {
-  /* Neutrals */
-  --color-ink: #111111;       /* buttons, dark bands, main text */
-  --color-charcoal: #2B2A28;  /* photo panels */
-  --color-paper: #FFFFFF;     /* page background */
-  --color-cream: #F6F5F2;     /* quiet bands, tutor's notes */
-  --color-line: #E8E6E1;      /* borders and dividers */
-  --color-muted: #57534C;     /* hints and secondary text */
-  --color-gold: #B08D45;      /* the AI spark star only */
-  --color-error: #9E3B2E;     /* form errors */
+  --color-ink:      #111111;
+  --color-charcoal: #2B2A28;
+  --color-paper:    #FFFFFF;
+  --color-cream:    #F6F5F2;
+  --color-line:     #E8E6E1;
+  --color-muted:    #57534C;
+  --color-gold:     #B08D45;
+  --color-error:    #9E3B2E;
+  --color-accent:   #111111;
 
-  /* One pastel per tool, I to V */
-  --color-sky: #CFE2F5;       /* I   Facebook ad */
-  --color-lavender: #DDD7F3;  /* II  Captions */
-  --color-mint: #CFEBDC;      /* III Hashtags */
-  --color-peach: #F8DCCB;     /* IV  Email subjects */
-  --color-lemon: #F6EAB8;     /* V   4-week plan */
+  --color-sky:      #CFE2F5;
+  --color-lavender: #DDD7F3;
+  --color-mint:     #CFEBDC;
+  --color-peach:    #F8DCCB;
+  --color-lemon:    #F6EAB8;
 
-  /* Fonts */
   --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Jost", system-ui, sans-serif;
-
-    /* Motion: the springy pop (overshoots a little, then settles) */
+  --font-sans:  "Jost", system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Small uppercase labels: eyebrows, nav links, buttons, chips */
 @utility eyebrow {
   font-size: 11px;
   letter-spacing: 0.28em;
@@ -44,14 +38,121 @@
   }
 }
 
-/* Respect people who turn animations off */
+/* ── Dark mode ─────────────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-ink:    #F0EDE8;
+    --color-paper:  #141412;
+    --color-cream:  #1E1D1A;
+    --color-line:   #2E2C28;
+    --color-muted:  #9C9790;
+    --color-error:  #E07060;
+  }
+}
+:root[data-theme="dark"] {
+  --color-ink:    #F0EDE8;
+  --color-paper:  #141412;
+  --color-cream:  #1E1D1A;
+  --color-line:   #2E2C28;
+  --color-muted:  #9C9790;
+  --color-error:  #E07060;
+}
+
+/* ── Industry accent colours ────────────────────────────────────────────── */
+:root[data-industry="food-and-bakery"]      { --color-accent: #C4603A; }
+:root[data-industry="clothing-and-fashion"] { --color-accent: #C4607A; }
+:root[data-industry="beauty-and-salon"]     { --color-accent: #A0788A; }
+:root[data-industry="cafe-and-restaurant"]  { --color-accent: #7A5C44; }
+:root[data-industry="handmade-and-crafts"]  { --color-accent: #5A8A6A; }
+
+/* ── Accent UI elements ─────────────────────────────────────────────────── */
+:root[data-industry]:not([data-industry="other"]) .btn-accent {
+  background-color: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+  color: #ffffff !important;
+}
+:root[data-industry]:not([data-industry="other"]) .nav-active {
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent) !important;
+}
+:root[data-industry="food-and-bakery"]      .bg-cream { background-color: #FDF5F2; }
+:root[data-industry="clothing-and-fashion"] .bg-cream { background-color: #FDF2F5; }
+:root[data-industry="beauty-and-salon"]     .bg-cream { background-color: #FAF2F5; }
+:root[data-industry="cafe-and-restaurant"]  .bg-cream { background-color: #F8F3EF; }
+:root[data-industry="handmade-and-crafts"]  .bg-cream { background-color: #F2F7F3; }
+
+/* ── Doodles: LIGHT MODE ────────────────────────────────────────────────── */
+
+/* Food and bakery: stars, wheat, dots */
+:root[data-industry="food-and-bakery"]:not([data-theme="dark"]) body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3C!-- star --%3E%3Cpath d='M20 8 l2.5 7 l7 0 l-5.5 4.5 l2.5 7 l-6.5-4.5 l-6.5 4.5 l2.5-7 l-5.5-4.5 l7 0z' fill='%23C4603A' opacity='.09'/%3E%3C!-- wheat stalk --%3E%3Cline x1='70' y1='90' x2='70' y2='60' stroke='%23C4603A' stroke-width='1.5' opacity='.08'/%3E%3Cellipse cx='70' cy='58' rx='3' ry='6' fill='%23C4603A' opacity='.08'/%3E%3Cellipse cx='66' cy='65' rx='3' ry='5' fill='%23C4603A' opacity='.06' transform='rotate(-20 66 65)'/%3E%3Cellipse cx='74' cy='65' rx='3' ry='5' fill='%23C4603A' opacity='.06' transform='rotate(20 74 65)'/%3E%3C!-- dots --%3E%3Ccircle cx='100' cy='20' r='3' fill='%23C4603A' opacity='.08'/%3E%3Ccircle cx='45' cy='100' r='2' fill='%23C4603A' opacity='.06'/%3E%3Ccircle cx='90' cy='105' r='3.5' fill='%23C4603A' opacity='.05'/%3E%3Ccircle cx='10' cy='70' r='2' fill='%23C4603A' opacity='.07'/%3E%3C!-- small star --%3E%3Cpath d='M105 50 l1.5 4 l4 0 l-3 2.5 l1.5 4 l-4-2.5 l-4 2.5 l1.5-4 l-3-2.5 l4 0z' fill='%23C4603A' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Clothing and fashion: scissors, sparkles, stitch */
+:root[data-industry="clothing-and-fashion"]:not([data-theme="dark"]) body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3C!-- scissors body --%3E%3Ccircle cx='22' cy='18' r='5' stroke='%23C4607A' stroke-width='1.5' fill='none' opacity='.09'/%3E%3Ccircle cx='32' cy='28' r='5' stroke='%23C4607A' stroke-width='1.5' fill='none' opacity='.09'/%3E%3Cline x1='25' y1='21' x2='55' y2='55' stroke='%23C4607A' stroke-width='1.5' opacity='.08'/%3E%3Cline x1='29' y1='25' x2='55' y2='55' stroke='%23C4607A' stroke-width='1.5' opacity='.08'/%3E%3C!-- sparkle --%3E%3Cpath d='M90 20 l1 4 l4 1 l-4 1 l-1 4 l-1-4 l-4-1 l4-1z' fill='%23C4607A' opacity='.09'/%3E%3Cpath d='M15 90 l1 3 l3 1 l-3 1 l-1 3 l-1-3 l-3-1 l3-1z' fill='%23C4607A' opacity='.08'/%3E%3C!-- stitch line --%3E%3Cline x1='70' y1='80' x2='78' y2='80' stroke='%23C4607A' stroke-width='1.5' stroke-dasharray='3,3' opacity='.08'/%3E%3Cline x1='82' y1='80' x2='90' y2='80' stroke='%23C4607A' stroke-width='1.5' stroke-dasharray='3,3' opacity='.08'/%3E%3Cline x1='94' y1='80' x2='102' y2='80' stroke='%23C4607A' stroke-width='1.5' stroke-dasharray='3,3' opacity='.08'/%3E%3C!-- dot --%3E%3Ccircle cx='100' cy='100' r='3' fill='%23C4607A' opacity='.07'/%3E%3Ccircle cx='60' cy='10' r='2' fill='%23C4607A' opacity='.06'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Beauty and salon: flowers, hearts, leaves */
+:root[data-industry="beauty-and-salon"]:not([data-theme="dark"]) body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3C!-- flower --%3E%3Ccircle cx='25' cy='25' r='4' fill='%23A0788A' opacity='.09'/%3E%3Ccircle cx='25' cy='14' r='5' fill='%23A0788A' opacity='.07'/%3E%3Ccircle cx='25' cy='36' r='5' fill='%23A0788A' opacity='.07'/%3E%3Ccircle cx='14' cy='25' r='5' fill='%23A0788A' opacity='.07'/%3E%3Ccircle cx='36' cy='25' r='5' fill='%23A0788A' opacity='.07'/%3E%3C!-- heart --%3E%3Cpath d='M85 30 c0-5-7-5-7 0 c0-5-7-5-7 0 c0 5 7 10 7 10 c0 0 7-5 7-10z' fill='%23A0788A' opacity='.08'/%3E%3C!-- small flower --%3E%3Ccircle cx='90' cy='90' r='3' fill='%23A0788A' opacity='.09'/%3E%3Ccircle cx='90' cy='83' r='3.5' fill='%23A0788A' opacity='.05'/%3E%3Ccircle cx='90' cy='97' r='3.5' fill='%23A0788A' opacity='.05'/%3E%3Ccircle cx='83' cy='90' r='3.5' fill='%23A0788A' opacity='.05'/%3E%3Ccircle cx='97' cy='90' r='3.5' fill='%23A0788A' opacity='.05'/%3E%3C!-- leaf --%3E%3Cellipse cx='50' cy='100' rx='4' ry='8' fill='%23A0788A' opacity='.07' transform='rotate(-30 50 100)'/%3E%3C!-- dot --%3E%3Ccircle cx='105' cy='40' r='2.5' fill='%23A0788A' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Café and restaurant: coffee cups, steam, beans */
+:root[data-industry="cafe-and-restaurant"]:not([data-theme="dark"]) body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3C!-- cup --%3E%3Crect x='15' y='35' width='22' height='16' rx='2' stroke='%237A5C44' stroke-width='1.5' fill='none' opacity='.09'/%3E%3Cpath d='M37 40 q6 0 6 6 q0 6-6 6' stroke='%237A5C44' stroke-width='1.5' fill='none' opacity='.09'/%3E%3Cline x1='15' y1='51' x2='37' y2='51' stroke='%237A5C44' stroke-width='1.5' opacity='.08'/%3E%3C!-- steam --%3E%3Cpath d='M22 32 q2-5 0-10' stroke='%237A5C44' stroke-width='1.3' fill='none' opacity='.08'/%3E%3Cpath d='M28 32 q-2-5 0-10' stroke='%237A5C44' stroke-width='1.3' fill='none' opacity='.07'/%3E%3C!-- coffee bean --%3E%3Cellipse cx='90' cy='30' rx='6' ry='9' stroke='%237A5C44' stroke-width='1.5' fill='none' opacity='.08'/%3E%3Cline x1='90' y1='21' x2='90' y2='39' stroke='%237A5C44' stroke-width='1' opacity='.07'/%3E%3C!-- dots --%3E%3Ccircle cx='70' cy='90' r='3' fill='%237A5C44' opacity='.08'/%3E%3Ccircle cx='100' cy='80' r='2' fill='%237A5C44' opacity='.06'/%3E%3Ccircle cx='10' cy='100' r='2.5' fill='%237A5C44' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Handmade and crafts: needle, thread, cross-stitch */
+:root[data-industry="handmade-and-crafts"]:not([data-theme="dark"]) body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3C!-- needle --%3E%3Cline x1='20' y1='10' x2='40' y2='50' stroke='%235A8A6A' stroke-width='1.5' opacity='.09'/%3E%3Ccircle cx='20' cy='10' r='3' stroke='%235A8A6A' stroke-width='1.5' fill='none' opacity='.09'/%3E%3C!-- thread loop --%3E%3Cpath d='M50 20 q15-15 25 0 q15 15 0 25 q-15 10-25 0' stroke='%235A8A6A' stroke-width='1.3' fill='none' opacity='.08'/%3E%3C!-- cross stitch --%3E%3Cline x1='85' y1='75' x2='100' y2='90' stroke='%235A8A6A' stroke-width='1.5' opacity='.09'/%3E%3Cline x1='100' y1='75' x2='85' y2='90' stroke='%235A8A6A' stroke-width='1.5' opacity='.09'/%3E%3Cline x1='20' y1='80' x2='35' y2='95' stroke='%235A8A6A' stroke-width='1.5' opacity='.07'/%3E%3Cline x1='35' y1='80' x2='20' y2='95' stroke='%235A8A6A' stroke-width='1.5' opacity='.07'/%3E%3C!-- dots --%3E%3Ccircle cx='100' cy='20' r='2.5' fill='%235A8A6A' opacity='.08'/%3E%3Ccircle cx='60' cy='100' r='2' fill='%235A8A6A' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* ── Doodles: DARK MODE ─────────────────────────────────────────────────── */
+
+/* Food and bakery dark */
+:root[data-theme="dark"][data-industry="food-and-bakery"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M20 8 l2.5 7 l7 0 l-5.5 4.5 l2.5 7 l-6.5-4.5 l-6.5 4.5 l2.5-7 l-5.5-4.5 l7 0z' fill='%23E8805A' opacity='.07'/%3E%3Cline x1='70' y1='90' x2='70' y2='60' stroke='%23E8805A' stroke-width='1.5' opacity='.06'/%3E%3Cellipse cx='70' cy='58' rx='3' ry='6' fill='%23E8805A' opacity='.06'/%3E%3Ccircle cx='100' cy='20' r='3' fill='%23E8805A' opacity='.06'/%3E%3Ccircle cx='45' cy='100' r='2' fill='%23E8805A' opacity='.05'/%3E%3Cpath d='M105 50 l1.5 4 l4 0 l-3 2.5 l1.5 4 l-4-2.5 l-4 2.5 l1.5-4 l-3-2.5 l4 0z' fill='%23E8805A' opacity='.06'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Clothing dark */
+:root[data-theme="dark"][data-industry="clothing-and-fashion"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Ccircle cx='22' cy='18' r='5' stroke='%23E880A0' stroke-width='1.5' fill='none' opacity='.07'/%3E%3Ccircle cx='32' cy='28' r='5' stroke='%23E880A0' stroke-width='1.5' fill='none' opacity='.07'/%3E%3Cline x1='25' y1='21' x2='55' y2='55' stroke='%23E880A0' stroke-width='1.5' opacity='.06'/%3E%3Cline x1='29' y1='25' x2='55' y2='55' stroke='%23E880A0' stroke-width='1.5' opacity='.06'/%3E%3Cpath d='M90 20 l1 4 l4 1 l-4 1 l-1 4 l-1-4 l-4-1 l4-1z' fill='%23E880A0' opacity='.07'/%3E%3Cline x1='70' y1='80' x2='102' y2='80' stroke='%23E880A0' stroke-width='1.5' stroke-dasharray='3,3' opacity='.06'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Beauty dark */
+:root[data-theme="dark"][data-industry="beauty-and-salon"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Ccircle cx='25' cy='25' r='4' fill='%23C09AAA' opacity='.08'/%3E%3Ccircle cx='25' cy='14' r='5' fill='%23C09AAA' opacity='.06'/%3E%3Ccircle cx='25' cy='36' r='5' fill='%23C09AAA' opacity='.06'/%3E%3Ccircle cx='14' cy='25' r='5' fill='%23C09AAA' opacity='.06'/%3E%3Ccircle cx='36' cy='25' r='5' fill='%23C09AAA' opacity='.06'/%3E%3Ccircle cx='90' cy='90' r='3' fill='%23C09AAA' opacity='.07'/%3E%3Ccircle cx='90' cy='83' r='3.5' fill='%23C09AAA' opacity='.05'/%3E%3Ccircle cx='90' cy='97' r='3.5' fill='%23C09AAA' opacity='.05'/%3E%3Ccircle cx='83' cy='90' r='3.5' fill='%23C09AAA' opacity='.05'/%3E%3Ccircle cx='97' cy='90' r='3.5' fill='%23C09AAA' opacity='.05'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Café dark */
+:root[data-theme="dark"][data-industry="cafe-and-restaurant"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect x='15' y='35' width='22' height='16' rx='2' stroke='%23A07855' stroke-width='1.5' fill='none' opacity='.08'/%3E%3Cpath d='M37 40 q6 0 6 6 q0 6-6 6' stroke='%23A07855' stroke-width='1.5' fill='none' opacity='.08'/%3E%3Cpath d='M22 32 q2-5 0-10' stroke='%23A07855' stroke-width='1.3' fill='none' opacity='.07'/%3E%3Cpath d='M28 32 q-2-5 0-10' stroke='%23A07855' stroke-width='1.3' fill='none' opacity='.06'/%3E%3Cellipse cx='90' cy='30' rx='6' ry='9' stroke='%23A07855' stroke-width='1.5' fill='none' opacity='.07'/%3E%3Ccircle cx='70' cy='90' r='3' fill='%23A07855' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* Handmade dark */
+:root[data-theme="dark"][data-industry="handmade-and-crafts"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cline x1='20' y1='10' x2='40' y2='50' stroke='%2380B090' stroke-width='1.5' opacity='.08'/%3E%3Ccircle cx='20' cy='10' r='3' stroke='%2380B090' stroke-width='1.5' fill='none' opacity='.08'/%3E%3Cpath d='M50 20 q15-15 25 0 q15 15 0 25 q-15 10-25 0' stroke='%2380B090' stroke-width='1.3' fill='none' opacity='.07'/%3E%3Cline x1='85' y1='75' x2='100' y2='90' stroke='%2380B090' stroke-width='1.5' opacity='.08'/%3E%3Cline x1='100' y1='75' x2='85' y2='90' stroke='%2380B090' stroke-width='1.5' opacity='.08'/%3E%3Ccircle cx='100' cy='20' r='2.5' fill='%2380B090' opacity='.07'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+/* ── Misc ───────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
 }
-/* Stop Chrome painting autofilled fields blue */
+
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
@@ -59,7 +160,7 @@ input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--color-ink);
   transition: background-color 9999s;
 }
-/* Hide the browser's up/down arrows on number fields, to keep the clean underlined style */
+
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;

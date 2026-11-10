@@ -16,6 +16,9 @@ class ContentTest extends TestCase
     // Rebuild the test database before each test, so every test starts empty
     use RefreshDatabase;
 
+    // A valid Facebook ad, as the AI would send it
+    private const AD = '{"headline":"Fresh bread daily","primary_text":"Baked every morning.","call_to_action":"Order Now"}';
+
     private int $profileId;
 
     // Runs before every test: lookup data, a logged-in user and one profile
@@ -38,6 +41,24 @@ class ContentTest extends TestCase
             'target_audience' => 'Local families',
             'brand_tone' => 'Friendly',
         ])->id;
+    }
+
+    // Live mode with made-up keys and the given fake replies, so no real AI is ever called
+    private function fakeLiveAi(array $replies): void
+    {
+        config([
+            'ai.mode' => 'live',
+            'ai.groq_key' => 'test-groq-key',
+            'ai.groq_model' => 'groq-test-model',
+            'ai.groq_base_url' => 'https://api.groq.com/openai/v1',
+            'ai.openrouter_key' => 'test-openrouter-key',
+            'ai.openrouter_model' => 'openrouter-test-model',
+            'ai.openrouter_base_url' => 'https://openrouter.ai/api/v1',
+        ]);
+
+        // Any request not faked here fails the test
+        Http::preventStrayRequests();
+        Http::fake($replies);
     }
 
     // The same request as P8 in Thunder Client
@@ -89,24 +110,10 @@ class ContentTest extends TestCase
     // FR-8: when every AI provider is down, the last saved answer is used as a backup
     public function test_cache_is_used_as_a_backup_when_the_ai_is_down(): void
     {
-        // Live mode with made-up keys, so no real AI is ever called
-        config([
-            'ai.mode' => 'live',
-            'ai.groq_key' => 'test-groq-key',
-            'ai.groq_model' => 'groq-test-model',
-            'ai.groq_base_url' => 'https://api.groq.com/openai/v1',
-            'ai.openrouter_key' => 'test-openrouter-key',
-            'ai.openrouter_model' => 'openrouter-test-model',
-            'ai.openrouter_base_url' => 'https://openrouter.ai/api/v1',
-        ]);
-
-        $ad = '{"headline":"Fresh bread daily","primary_text":"Baked every morning.","call_to_action":"Order Now"}';
-
         // First request: Groq answers. Second request: Groq and OpenRouter both fail.
-        Http::preventStrayRequests();
-        Http::fake([
+        $this->fakeLiveAi([
             'api.groq.com/*' => Http::sequence()
-                ->push(['choices' => [['message' => ['content' => $ad]]]])
+                ->push(['choices' => [['message' => ['content' => self::AD]]]])
                 ->push([], 503),
             'openrouter.ai/*' => Http::response([], 503),
         ]);
@@ -122,6 +129,50 @@ class ContentTest extends TestCase
         $this->assertSame($first->json('content.output_text'), $backup->json('content.output_text'));
         $this->assertDatabaseCount('generated_contents', 1);
         $this->assertSame(1, ContentCache::first()->hit_count);
+    }
+
+    // FR-8: a backup older than AI_CACHE_DAYS is never handed out, even when the AI is down
+    public function test_expired_backup_is_never_used(): void
+    {
+        // First request: Groq answers. Second request: Groq and OpenRouter both fail.
+        $this->fakeLiveAi([
+            'api.groq.com/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => self::AD]]]])
+                ->push([], 503),
+            'openrouter.ai/*' => Http::response([], 503),
+        ]);
+
+        $this->generate()->assertStatus(201);
+
+        // Move the clock past the backup's expiry date (AI_CACHE_DAYS, 7 by default)
+        $this->travel(config('ai.cache_days') + 1)->days();
+
+        $response = $this->generate();
+
+        // Assert: the friendly "busy" message, not the old answer, and the backup was not counted as used
+        $response->assertStatus(503)
+            ->assertJsonPath('message', 'The AI service is busy right now. Please try again in a minute.')
+            ->assertJsonMissingPath('content');
+        $this->assertSame(0, ContentCache::first()->hit_count);
+        $this->assertDatabaseCount('generated_contents', 1);
+    }
+
+    // Live mode must work with the settings in config/ai.php itself: only the keys are
+    // made up here, so a missing model or address in that file makes this test fail
+    public function test_live_mode_works_with_the_settings_in_config_ai(): void
+    {
+        config([
+            'ai.mode' => 'live',
+            'ai.groq_key' => 'test-groq-key',
+            'ai.openrouter_key' => 'test-openrouter-key',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => self::AD]]]])]);
+
+        $response = $this->generate();
+
+        $response->assertStatus(201)->assertJson(['from_cache' => false, 'provider' => 'groq']);
     }
 
     // FR-3, FR-4: the owner's own request is added to the prompt

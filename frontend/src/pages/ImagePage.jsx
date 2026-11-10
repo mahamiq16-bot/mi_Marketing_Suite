@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import Button from '../components/ui/Button'
@@ -25,7 +25,6 @@ export default function ImagePage() {
   const [loading, setLoading]       = useState(false)
   const [loadingLine, setLoadingLine] = useState(0)
   const [error, setError]           = useState('')
-  const toastTimer                  = useRef(null)
 
   useEffect(() => {
     api.get('/profiles').then(({ data }) => setProfile(data[0] ?? null))
@@ -72,7 +71,7 @@ export default function ImagePage() {
           {'\u2190'} Your studio
         </Link>
         <p className="eyebrow text-muted flex items-center gap-2.5">
-          <span aria-hidden="true" className="w-2 h-2 rounded-full bg-ink" />
+          <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#F3D1DE] border border-ink/30" />
           <span className="font-serif text-lg tracking-normal text-ink">VI</span> Image
         </p>
         <h1 className="text-[44px] md:text-[52px] leading-none">Image generator</h1>

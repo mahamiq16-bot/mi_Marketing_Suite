@@ -104,12 +104,19 @@ export default function DashboardPage() {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [recent, setRecent] = useState([])
+  const [lessonDone, setLessonDone] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Ask for all three things at once, then show the page when they've all arrived
-    Promise.all([api.get('/user'), api.get('/profiles'), api.get('/history', { params: { per_page: 3 } })])
-      .then(([userRes, profilesRes, historyRes]) => {
+    // Ask for everything at once, then show the page when it has all arrived.
+    // If the lessons can't load, the page still shows; that one tick just stays empty.
+    Promise.all([
+      api.get('/user'),
+      api.get('/profiles'),
+      api.get('/history', { params: { per_page: 3 } }),
+      api.get('/learn').catch(() => ({ data: [] })),
+    ])
+      .then(([userRes, profilesRes, historyRes, learnRes]) => {
         // No business profile yet? Send them to the setup wizard first
         if (profilesRes.data.length === 0) {
           navigate('/setup', { replace: true })
@@ -118,6 +125,7 @@ export default function DashboardPage() {
         setUser(userRes.data)
         setProfile(profilesRes.data[0])
         setRecent(historyRes.data.data ?? [])
+        setLessonDone(learnRes.data.some((lesson) => lesson.done))
         setLoading(false)
       })
       .catch(() => setLoading(false))
@@ -131,7 +139,7 @@ export default function DashboardPage() {
   const checklist = [
     { label: 'Set up your business profile', done: Boolean(profile), to: '/setup' },
     { label: 'Create your first piece of content', done: recent.length > 0, to: '/create/captions' },
-    { label: 'Finish your first lesson', done: false, to: '/learn' },
+    { label: 'Finish your first lesson', done: lessonDone, to: '/learn' },
   ]
   const doneCount = checklist.filter((c) => c.done).length
 

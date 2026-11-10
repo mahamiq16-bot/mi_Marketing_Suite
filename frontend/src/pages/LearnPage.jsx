@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
+import Button from '../components/ui/Button'
+import Certificate from '../components/learn/Certificate'
 
+// A free video and two readings for each lesson, shown under the lesson text
 const RESOURCES = {
   'marketing-basics': {
     video: { label: 'Digital Marketing for Beginners — HubSpot', url: 'https://www.youtube.com/results?search_query=digital+marketing+for+beginners+hubspot' },
@@ -123,267 +126,376 @@ const RESOURCES = {
   },
 }
 
-const LEVELS = ['Basic', 'Intermediate', 'Master']
+// The three levels, in order. Each box is tinted like the tools on the dashboard:
+// the pastel in light mode, a dark shade of it in dark mode.
+const LEVELS = [
+  { name: 'Basic', icon: '🌱', tint: 'var(--color-mint)' },
+  { name: 'Intermediate', icon: '🚀', tint: 'var(--color-sky)' },
+  { name: 'Master', icon: '👑', tint: 'var(--color-lavender)' },
+]
 
-const LEVEL_META = {
-  Basic:        { color: 'text-emerald-600', bg: 'bg-emerald-50',  border: 'border-emerald-200', badge: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500', icon: '🌱', barColor: '#10b981', badgeStyle: { background: '#d1fae5', color: '#065f46' } },
-  Intermediate: { color: 'text-sky-600',     bg: 'bg-sky-50',      border: 'border-sky-200',     badge: 'bg-sky-100 text-sky-700',         bar: 'bg-sky-500',     icon: '🚀', barColor: '#0ea5e9', badgeStyle: { background: '#e0f2fe', color: '#0369a1' } },
-  Master:       { color: 'text-purple-600',  bg: 'bg-purple-50',   border: 'border-purple-200',  badge: 'bg-purple-100 text-purple-700',   bar: 'bg-purple-500',  icon: '👑', barColor: '#a855f7', badgeStyle: { background: '#f3e8ff', color: '#7e22ce' } },
+// Shared look for the level boxes (the same idea as TOOL_CARD on the dashboard)
+const LEVEL_BOX =
+  'p-6 flex flex-wrap items-center justify-between gap-4 bg-(--tool) [[data-theme=dark]_&]:bg-(--tool-dark)'
+
+function tintStyle(tint) {
+  return { '--tool': tint, '--tool-dark': `color-mix(in srgb, ${tint} 14%, var(--color-paper))` }
 }
 
-function CertModal({ level, onClose }) {
-  const [name, setName]     = useState('')
-  const [issued, setIssued] = useState(false)
-  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  const meta = LEVEL_META[level]
+// Printing: one A4 landscape page with nothing but the certificate
+const PRINT_CSS = `
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body { background-image: none !important; }
+}
+`
 
-  function print() {
-    if (!name.trim()) return
-    setIssued(true)
-    setTimeout(() => window.print(), 300)
+// Buttons on the dark backdrop stay white in both themes
+const OVERLAY_BTN =
+  'eyebrow inline-flex items-center justify-center min-h-[54px] px-8 border border-white cursor-pointer ' +
+  'transition-colors hover:bg-white hover:text-black ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
+
+// The certificate pop-up: type a name, see the certificate, then print or save it as a PDF
+function CertModal({ level, lessonCount, onClose }) {
+  const [name, setName] = useState('')
+  const [step, setStep] = useState('name') // 'name' or 'preview'
+
+  // Esc closes the pop-up
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  function preview(e) {
+    e.preventDefault()
+    if (name.trim()) setStep('preview')
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 text-center relative">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl">✕</button>
-        {!issued ? (
-          <>
-            <div className="text-5xl mb-3">{meta.icon}</div>
-            <h2 className="text-2xl font-bold mb-1">Claim your certificate</h2>
-            <p className="text-gray-500 mb-6">Enter the name you want on the <strong>{level}</strong> certificate.</p>
-            <input
-              className="w-full border border-gray-300 rounded-lg px-4 py-3 text-center text-lg mb-4 focus:outline-none focus:ring-2"
-              placeholder="Your full name"
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-            <button
-              onClick={print}
-              disabled={!name.trim()}
-              style={{ background: '#059669', color: 'white', opacity: !name.trim() ? 0.4 : 1 }}
-              className="w-full py-3 rounded-lg font-semibold"
-            >
-              Generate &amp; Print Certificate
-            </button>
-          </>
-        ) : (
-          <div className="border-4 border-double border-amber-400 rounded-xl p-8 text-left">
-            <p className="text-xs uppercase tracking-widest text-gray-400 mb-6">MI Marketing Studio</p>
-            <p className="text-gray-500 mb-2">This certifies that</p>
-            <p className="text-3xl font-bold mb-2">{name}</p>
-            <p className="text-gray-500 mb-2">has successfully completed the</p>
-            <p className={`text-2xl font-bold mb-1 ${meta.color}`}>{level} Marketing Course</p>
-            <p className="text-gray-400 text-sm mb-6">MI Marketing Studio Learning Academy</p>
-            <p className="text-gray-400 text-xs">{date}</p>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cert-title"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/85 p-4 md:p-8 flex items-start md:items-center justify-center print:bg-white print:p-0 print:items-center"
+    >
+      <style>{PRINT_CSS}</style>
+
+      {step === 'name' ? (
+        <form
+          onSubmit={preview}
+          className="relative w-full max-w-lg bg-paper text-ink border border-ink p-8 flex flex-col gap-6 print:hidden"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 eyebrow text-muted hover:text-ink cursor-pointer"
+          >
+            Close
+          </button>
+          <div className="flex flex-col gap-2 pt-4">
+            <p className="eyebrow text-muted">{level} level complete</p>
+            <h2 id="cert-title" className="text-[34px] leading-none">
+              Claim your <em>certificate</em>
+            </h2>
+            <p className="text-muted">Type your name exactly as you want it printed.</p>
           </div>
-        )}
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="cert-name" className="eyebrow text-muted">
+              Your full name
+            </label>
+            <input
+              id="cert-name"
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={50}
+              className="min-h-11 bg-transparent border-0 border-b border-ink text-[17px] font-light text-ink outline-none focus:shadow-[0_1px_0_0_var(--color-ink)]"
+            />
+          </div>
+          <Button type="submit" fullWidth disabled={!name.trim()}>
+            See my certificate
+          </Button>
+        </form>
+      ) : (
+        <div className="w-full max-w-5xl flex flex-col gap-5 print:max-w-none print:w-[296mm]">
+          <h2 id="cert-title" className="sr-only">
+            Your {level} certificate
+          </h2>
+          <div className="shadow-2xl print:shadow-none">
+            <Certificate name={name.trim()} level={level} lessonCount={lessonCount} />
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 print:hidden">
+            <button type="button" onClick={() => window.print()} className={`${OVERLAY_BTN} bg-white text-black`}>
+              Print or save as PDF
+            </button>
+            <button type="button" onClick={() => setStep('name')} className={`${OVERLAY_BTN} text-white`}>
+              Change name
+            </button>
+            <button type="button" onClick={onClose} className={`${OVERLAY_BTN} text-white`}>
+              Close
+            </button>
+          </div>
+          <p className="text-center text-[13px] text-white/70 print:hidden">
+            To save a PDF, choose "Save as PDF" as the printer. Landscape is set for you.
+          </p>
+        </div>
+      )}
     </div>
   )
 }
 
 export default function LearnPage() {
-  const [lessons, setLessons]     = useState([])
-  const [open, setOpen]           = useState(null)
-  const [detail, setDetail]       = useState({})
-  const [done, setDone]           = useState(() => {
-    try { return JSON.parse(localStorage.getItem('learn_done') || '{}') } catch { return {} }
-  })
+  const [lessons, setLessons] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [open, setOpen] = useState(null)
+  const [detail, setDetail] = useState({})
+  const [saving, setSaving] = useState(null)
+  const [saveError, setSaveError] = useState(null) // { slug, message }
   const [certLevel, setCertLevel] = useState(null)
 
-  useEffect(() => { api.get('/learn').then(r => setLessons(r.data)) }, [])
+  useEffect(() => {
+    // Progress used to be kept in this browser only. It now lives in the user's account,
+    // so the old browser copy is cleared to stop it confusing anyone.
+    try {
+      localStorage.removeItem('learn_done')
+    } catch {
+      // Storage can be blocked; nothing to clear then
+    }
 
+    api
+      .get('/learn')
+      .then(({ data }) => setLessons(data))
+      .catch(() => setLoadError("We couldn't load the lessons. Please refresh the page."))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Open or close a lesson. Its full text is fetched the first time it opens.
   async function toggle(slug) {
-    if (open === slug) { setOpen(null); return }
+    if (open === slug) {
+      setOpen(null)
+      return
+    }
     setOpen(slug)
     if (!detail[slug]) {
-      const r = await api.get(`/learn/${slug}`)
-      setDetail(d => ({ ...d, [slug]: r.data }))
+      try {
+        const { data } = await api.get(`/learn/${slug}`)
+        setDetail((d) => ({ ...d, [slug]: data }))
+      } catch {
+        setDetail((d) => ({ ...d, [slug]: { failed: true } }))
+      }
     }
   }
 
-  function markDone(slug) {
-    const next = { ...done, [slug]: true }
-    setDone(next)
-    try { localStorage.setItem('learn_done', JSON.stringify(next)) } catch {}
+  // Save "done" or "not done" to the account. The tick shows straight away,
+  // and goes back if the save fails.
+  async function setDone(slug, done) {
+    setSaving(slug)
+    setSaveError(null)
+    setLessons((all) => all.map((l) => (l.slug === slug ? { ...l, done } : l)))
+    try {
+      if (done) {
+        await api.post(`/learn/${slug}/complete`)
+      } else {
+        await api.delete(`/learn/${slug}/complete`)
+      }
+    } catch {
+      setLessons((all) => all.map((l) => (l.slug === slug ? { ...l, done: !done } : l)))
+      setSaveError({ slug, message: "We couldn't save that. Please check your connection and try again." })
+    } finally {
+      setSaving(null)
+    }
   }
 
-  function undone(slug) {
-    const next = { ...done }
-    delete next[slug]
-    setDone(next)
-    try { localStorage.setItem('learn_done', JSON.stringify(next)) } catch {}
+  if (loading) {
+    return <p className="text-muted">One moment…</p>
   }
 
-  const byLevel = {}
-  LEVELS.forEach(l => { byLevel[l] = lessons.filter(x => x.level === l) })
-
-  function levelComplete(level) {
-    const group = byLevel[level] || []
-    return group.length > 0 && group.every(l => done[l.slug])
-  }
-
-  function progress(level) {
-    const group = byLevel[level] || []
-    if (!group.length) return 0
-    return Math.round((group.filter(l => done[l.slug]).length / group.length) * 100)
-  }
+  const doneTotal = lessons.filter((l) => l.done).length
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <>
+      <div className="max-w-3xl mx-auto flex flex-col gap-12 print:hidden">
+        {/* Heading */}
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[44px] md:text-[52px] leading-none">
+            Learn to market <em>better.</em>
+          </h1>
+          <p className="text-muted">Three levels: Basic, Intermediate and Master. Finish a level to get its certificate.</p>
+          {lessons.length > 0 && (
+            <p className="eyebrow text-muted mt-2" aria-live="polite">
+              {doneTotal} of {lessons.length} lessons done
+            </p>
+          )}
+        </div>
 
-      <div className="mb-10">
-        <h1 className="text-4xl font-bold mb-2">
-          Learn to <em className="font-serif not-italic">market better.</em>
-        </h1>
-        <p className="text-gray-500">
-          Three levels — Basic, Intermediate, Master. Complete each to unlock your certificate.
-        </p>
+        {loadError && (
+          <p role="alert" className="text-error">
+            {loadError}
+          </p>
+        )}
+
+        {LEVELS.map((level) => {
+          const group = lessons.filter((l) => l.level === level.name)
+          if (group.length === 0) return null
+
+          const finished = group.filter((l) => l.done).length
+          const pct = Math.round((finished / group.length) * 100)
+          const complete = finished === group.length
+
+          return (
+            <section key={level.name} aria-labelledby={`level-${level.name}`} className="flex flex-col">
+              {/* Level box */}
+              <div className={LEVEL_BOX} style={tintStyle(level.tint)}>
+                <div className="flex items-center gap-4">
+                  <span aria-hidden="true" className="text-3xl">
+                    {level.icon}
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    <h2 id={`level-${level.name}`} className="text-[30px] leading-none">
+                      {level.name}
+                    </h2>
+                    <p className="eyebrow text-muted">
+                      {group.length} lessons · {pct}% done
+                    </p>
+                  </div>
+                </div>
+                {complete && (
+                  <Button variant="outline" onClick={() => setCertLevel(level.name)}>
+                    Get certificate
+                  </Button>
+                )}
+              </div>
+
+              {/* Progress bar */}
+              <div
+                role="progressbar"
+                aria-label={`${level.name} progress`}
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-1 bg-ink/10"
+              >
+                <div className="h-full bg-ink transition-[width] duration-500" style={{ width: `${pct}%` }} />
+              </div>
+
+              {/* Lessons */}
+              <ul className="bg-paper border border-t-0 border-line">
+                {group.map((lesson, i) => {
+                  const isOpen = open === lesson.slug
+                  const full = detail[lesson.slug]
+                  const res = RESOURCES[lesson.slug]
+                  const panelId = `lesson-${lesson.slug}`
+
+                  return (
+                    <li key={lesson.slug} className="border-b border-line last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => toggle(lesson.slug)}
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        className="w-full flex items-center gap-4 px-5 py-4 text-left cursor-pointer hover:bg-cream transition-colors"
+                      >
+                        <span className="font-serif text-[20px] text-muted w-6 shrink-0">{i + 1}</span>
+                        <span aria-hidden="true" className="text-xl shrink-0">
+                          {lesson.emoji}
+                        </span>
+                        <span className={`flex-1 ${lesson.done ? 'line-through text-muted' : ''}`}>
+                          {lesson.title}
+                        </span>
+                        {lesson.done && <span className="eyebrow text-muted shrink-0">✓ Done</span>}
+                        <span
+                          aria-hidden="true"
+                          className={`text-xl text-muted transition-transform duration-200 ${isOpen ? 'rotate-45' : ''}`}
+                        >
+                          +
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div id={panelId} className="px-5 pb-6 pt-1 flex flex-col gap-5">
+                          {!full && <p className="text-muted">One moment…</p>}
+
+                          {full?.failed && (
+                            <p role="alert" className="text-error">
+                              We couldn't load this lesson. Close it and try again.
+                            </p>
+                          )}
+
+                          {full && !full.failed && (
+                            <>
+                              <p className="leading-relaxed whitespace-pre-line">{full.body}</p>
+
+                              {full.tip && (
+                                <div className="bg-cream border-l-2 border-gold px-4 py-3 flex flex-col gap-1">
+                                  <p className="eyebrow text-muted">Quick tip</p>
+                                  <p>{full.tip}</p>
+                                </div>
+                              )}
+
+                              {res && (
+                                <div className="flex flex-col gap-2">
+                                  <p className="eyebrow text-muted">Keep learning</p>
+                                  {[{ ...res.video, kind: 'Watch' }, ...res.reads.map((r) => ({ ...r, kind: 'Read' }))].map(
+                                    (link) => (
+                                      <a
+                                        key={link.url + link.label}
+                                        href={link.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="self-start underline underline-offset-4 hover:text-muted"
+                                      >
+                                        {link.kind}: {link.label} ↗<span className="sr-only"> (opens in a new tab)</span>
+                                      </a>
+                                    ),
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-4 pt-1">
+                            {lesson.done ? (
+                              <Button
+                                variant="outline"
+                                onClick={() => setDone(lesson.slug, false)}
+                                disabled={saving === lesson.slug}
+                              >
+                                Mark as not done
+                              </Button>
+                            ) : (
+                              <Button onClick={() => setDone(lesson.slug, true)} disabled={saving === lesson.slug}>
+                                ✓ Mark as complete
+                              </Button>
+                            )}
+                            {saveError?.slug === lesson.slug && (
+                              <p role="alert" className="text-error text-[14px]">
+                                {saveError.message}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
       </div>
 
-      {LEVELS.map(level => {
-        const group    = byLevel[level] || []
-        const meta     = LEVEL_META[level]
-        const pct      = progress(level)
-        const complete = levelComplete(level)
-
-        return (
-          <section key={level} className="mb-12">
-
-            <div className={`flex items-center justify-between rounded-xl px-5 py-4 mb-4 border ${meta.bg} ${meta.border}`}>
-              <div className="flex items-center gap-3">
-                <span className="text-2xl">{meta.icon}</span>
-                <div>
-                  <span className={`text-xs font-bold uppercase tracking-widest ${meta.color}`}>{level}</span>
-                  <div className="text-sm text-gray-500">{group.length} lessons · {pct}% complete</div>
-                </div>
-              </div>
-              {complete && (
-                <button
-                  onClick={() => setCertLevel(level)}
-                  style={meta.badgeStyle}
-                  className="text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-1"
-                >
-                  🏆 Get Certificate
-                </button>
-              )}
-            </div>
-
-            <div className="h-1.5 bg-gray-100 rounded-full mb-5 overflow-hidden">
-              <div
-                style={{ width: pct + '%', background: meta.barColor }}
-                className="h-full rounded-full transition-all duration-500"
-              />
-            </div>
-
-            <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden">
-              {group.map((lesson, i) => {
-                const isOpen = open === lesson.slug
-                const isDone = !!done[lesson.slug]
-                const full   = detail[lesson.slug]
-                const res    = RESOURCES[lesson.slug]
-
-                return (
-                  <div key={lesson.slug} className={isDone ? 'bg-gray-50' : 'bg-white'}>
-
-                    <button
-                      onClick={() => toggle(lesson.slug)}
-                      className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-gray-50 transition-colors"
-                    >
-                      <span className="text-gray-300 text-sm w-5 shrink-0 font-mono">{i + 1}</span>
-                      <span className="text-xl shrink-0">{lesson.emoji}</span>
-                      <span className={`flex-1 font-medium ${isDone ? 'line-through text-gray-400' : ''}`}>
-                        {lesson.title}
-                      </span>
-                      {isDone && <span style={{ color: '#059669' }} className="text-sm shrink-0">✓ Done</span>}
-                      <span className={`text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-45' : ''}`}>+</span>
-                    </button>
-
-                    {isOpen && (
-                      <div className="px-5 pb-6 pt-3 border-t border-gray-100">
-
-                        {/* Mark done — always visible at top */}
-                        <div className="flex justify-end mb-5">
-                          {!isDone ? (
-                            <button
-                              onClick={() => markDone(lesson.slug)}
-                              style={{ background: '#059669', color: 'white' }}
-                              className="px-5 py-2 rounded-lg text-sm font-semibold"
-                            >
-                              ✓ Mark as complete
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => undone(lesson.slug)}
-                              className="px-5 py-2 rounded-lg border border-gray-300 text-gray-500 text-sm hover:bg-gray-50"
-                            >
-                              Mark as incomplete
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Lesson body */}
-                        {full ? (
-                          <>
-                            <div className="text-gray-700 text-sm leading-relaxed mb-4 whitespace-pre-line">
-                              {full.body}
-                            </div>
-
-                            {full.tip && (
-                              <div className="border border-amber-200 bg-amber-50 rounded-lg px-4 py-3 text-sm text-amber-800 mb-4">
-                                <span className="font-semibold">💡 Quick tip:</span> {full.tip}
-                              </div>
-                            )}
-
-                            {res && (
-                              <div className="space-y-2">
-                                <a
-                                  href={res.video.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700"
-                                >
-                                  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/>
-                                    <polygon fill="white" points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/>
-                                  </svg>
-                                  Watch: {res.video.label}
-                                </a>
-                                <div className="flex flex-col gap-1.5 pt-1">
-                                  {res.reads.map((r, idx) => (
-                                    <a
-                                      key={idx}
-                                      href={r.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 hover:underline"
-                                    >
-                                      <span className="text-base">📚</span>
-                                      {r.label}
-                                    </a>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-gray-400 text-sm">Loading…</p>
-                        )}
-
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-          </section>
-        )
-      })}
-
-      {certLevel && <CertModal level={certLevel} onClose={() => setCertLevel(null)} />}
-
-    </div>
+      {certLevel && (
+        <CertModal
+          level={certLevel}
+          lessonCount={lessons.filter((l) => l.level === certLevel).length}
+          onClose={() => setCertLevel(null)}
+        />
+      )}
+    </>
   )
 }

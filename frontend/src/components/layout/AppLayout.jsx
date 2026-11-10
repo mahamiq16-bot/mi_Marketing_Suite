@@ -26,7 +26,9 @@ function getInitialTheme() {
   try {
     const saved = localStorage.getItem('mi-theme')
     if (saved === 'dark' || saved === 'light') return saved
-  } catch {}
+  } catch {
+    // Storage can be blocked (private window); fall back to the computer's setting
+  }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
@@ -38,7 +40,11 @@ export default function AppLayout() {
   // Apply dark/light theme
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
-    try { localStorage.setItem('mi-theme', theme) } catch {}
+    try {
+      localStorage.setItem('mi-theme', theme)
+    } catch {
+      // Storage can be blocked; the theme still works for this visit
+    }
   }, [theme])
 
   // Load profile and apply industry theme
@@ -70,7 +76,8 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-line">
+      {/* Hidden when printing, so a printed certificate shows on its own */}
+      <header className="border-b border-line print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 md:px-12 py-5">
           <Link to="/dashboard" aria-label="MI Studio dashboard">
             <Logo variant="line" />

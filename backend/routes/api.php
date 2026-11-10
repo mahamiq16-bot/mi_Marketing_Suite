@@ -45,7 +45,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Image generation
     Route::post('/images', [ImageController::class, 'generate'])->middleware('throttle:images');
 
-    // Learn section
+    // Learn section: lessons, and each user's finished lessons
     Route::get('/learn', [LearnController::class, 'index']);
     Route::get('/learn/{slug}', [LearnController::class, 'show']);
+    Route::post('/learn/{slug}/complete', [LearnController::class, 'complete']);
+    Route::delete('/learn/{slug}/complete', [LearnController::class, 'undo']);
 });

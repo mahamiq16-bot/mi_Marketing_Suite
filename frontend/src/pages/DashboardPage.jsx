@@ -7,38 +7,49 @@ import { money } from '../lib/currency'
 
 // The six tools, in the order of the mockup. Class names are written out in full
 // so Tailwind can find them (it can't see class names that are built from pieces).
+// "dot" is the little circle (also used in "Your latest work"); "tint" colours the whole box.
 const TOOLS = [
   {
     num: 'I', name: 'Facebook ad', slug: 'facebook_ad', path: '/create/facebook-ad',
-    dot: 'bg-sky', bar: 'group-hover:border-t-sky group-focus-visible:border-t-sky',
+    dot: 'bg-sky', tint: 'var(--color-sky)',
     text: 'Ad copy that gets people to click.', hover: 'Headline, text and button, ready to post →',
   },
   {
     num: 'II', name: 'Captions', slug: 'social_caption', path: '/create/captions',
-    dot: 'bg-lavender', bar: 'group-hover:border-t-lavender group-focus-visible:border-t-lavender',
+    dot: 'bg-lavender', tint: 'var(--color-lavender)',
     text: 'Posts for Instagram and Facebook.', hover: "Three captions in your brand's voice →",
   },
   {
     num: 'III', name: 'Hashtags', slug: 'hashtag_set', path: '/create/hashtags',
-    dot: 'bg-mint', bar: 'group-hover:border-t-mint group-focus-visible:border-t-mint',
+    dot: 'bg-mint', tint: 'var(--color-mint)',
     text: 'Tags that help new people find you.', hover: 'A mix of popular and local tags →',
   },
   {
     num: 'IV', name: 'Email subjects', slug: 'email_subject', path: '/create/email-subjects',
-    dot: 'bg-peach', bar: 'group-hover:border-t-peach group-focus-visible:border-t-peach',
+    dot: 'bg-peach', tint: 'var(--color-peach)',
     text: 'Subject lines people want to open.', hover: 'Five subject lines to choose from →',
   },
   {
     num: 'V', name: '4-week plan', slug: 'campaign_strategy', path: '/create/campaign-plan',
-    dot: 'bg-lemon', bar: 'group-hover:border-t-lemon group-focus-visible:border-t-lemon',
+    dot: 'bg-lemon', tint: 'var(--color-lemon)',
     text: 'A month of marketing, planned for you.', hover: 'What to post each week, and why →',
   },
   {
     num: 'VI', name: 'Image', slug: 'image', path: '/create/image',
-    dot: 'bg-ink', bar: 'group-hover:border-t-ink group-focus-visible:border-t-ink',
+    dot: 'bg-[#F3D1DE]', tint: '#F3D1DE',
     text: 'A marketing image, made for your business.', hover: 'Generate and download in one click →',
   },
 ]
+
+// Shared look for every tool box. Each box puts its own colour in --tool (see the style
+// on the box below). In dark mode the box uses a dark shade of that colour instead,
+// so the light dark-mode text stays readable.
+const TOOL_CARD =
+  'group min-h-57 p-5 flex flex-col justify-between gap-4 border border-transparent border-t-4 ' +
+  'bg-(--tool) [[data-theme=dark]_&]:bg-(--tool-dark) ' +
+  'transition-[transform,border-color] duration-420 ease-spring ' +
+  'hover:-translate-y-1 hover:border-ink focus-visible:-translate-y-1 focus-visible:border-ink ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 // Look up a tool's dot colour and short name from its slug (used in "Your latest work")
 const BY_SLUG = Object.fromEntries(TOOLS.map((t) => [t.slug, t]))
@@ -148,7 +159,10 @@ export default function DashboardPage() {
       {/* Brand card and Getting started */}
       <div className="flex flex-wrap gap-6">
         {profile && (
-          <section aria-label="Your brand" className="flex-[2_1_480px] border border-ink p-7 flex flex-wrap gap-6 items-center">
+          <section
+            aria-label="Your brand"
+            className="flex-[2_1_480px] border border-ink bg-paper p-7 flex flex-wrap gap-6 items-center"
+          >
             <div className="w-22 h-22 shrink-0 rounded-full border border-ink flex items-center justify-center font-serif italic text-[34px]">
               {initials(profile.business_name)}
             </div>
@@ -219,17 +233,19 @@ export default function DashboardPage() {
             <Link
               key={tool.slug}
               to={tool.path}
-              className={
-                'group min-h-57 p-5 flex flex-col justify-between gap-4 bg-paper border border-line border-t-4 border-t-paper ' +
-                'transition-[transform,border-color] duration-420 ease-spring ' +
-                'hover:-translate-y-1 hover:border-ink focus-visible:-translate-y-1 focus-visible:border-ink ' +
-                'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ' +
-                tool.bar
-              }
+              className={TOOL_CARD}
+              style={{
+                '--tool': tool.tint,
+                '--tool-dark': `color-mix(in srgb, ${tool.tint} 14%, var(--color-paper))`,
+              }}
             >
               <div className="flex justify-between items-center">
                 <span className="font-serif text-[30px] leading-none">{tool.num}</span>
-                <span aria-hidden="true" className={`w-2.5 h-2.5 rounded-full ${tool.dot}`} />
+                {/* Thin outline so the circle still shows on a box of the same colour */}
+                <span
+                  aria-hidden="true"
+                  className={`w-2.5 h-2.5 rounded-full border border-ink/30 ${tool.dot}`}
+                />
               </div>
               <div className="flex flex-col gap-2">
                 <span className="eyebrow font-medium text-ink">{tool.name}</span>
@@ -248,9 +264,11 @@ export default function DashboardPage() {
 
       {/* Latest work and the budget teaser */}
       <div className="flex flex-wrap gap-6 items-stretch">
-
-   <section aria-labelledby="recent-heading" className="flex-[2_1_480px] min-w-0 flex flex-col">
-              <div className="flex justify-between items-center pb-3 border-b border-ink">
+        <section
+          aria-labelledby="recent-heading"
+          className="flex-[2_1_480px] min-w-0 bg-paper border border-line p-7 flex flex-col"
+        >
+          <div className="flex justify-between items-center pb-3 border-b border-ink">
             <h2 id="recent-heading" className="eyebrow font-sans">
               Your latest work
             </h2>

@@ -1,15 +1,15 @@
 // The three MI Studio logos from the brand board
 export default function Logo({ variant = 'line', className = '' }) {
-  // The Line: top navigation inside the app
+  // The Line: top navigation inside the app, and the landing page header
   if (variant === 'line') {
     return (
-      <span className={`flex flex-col gap-0.5 ${className}`}>
-        <span className="flex items-center gap-2.5 text-lg font-light tracking-widest leading-none">
+      <span className={`flex flex-col gap-1 ${className}`}>
+        <span className="flex items-center gap-3 text-[22px] font-light tracking-widest leading-none">
           <span>M</span>
-          <span className="w-4 h-px bg-current" />
+          <span className="w-5 h-px bg-current" />
           <span>I</span>
         </span>
-        <span className="font-serif italic text-[11px]">the marketing studio</span>
+        <span className="font-serif italic text-[13px] leading-none">the marketing studio</span>
       </span>
     )
   }

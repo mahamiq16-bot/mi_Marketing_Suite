@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,9 +19,19 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // The reset email links to the React page, not to a Laravel page
-        ResetPassword::createUrlUsing(function (User $user, string $token) {
-            return config('app.frontend_url') . '/reset-password?token=' . $token . '&email=' . urlencode($user->email);
+        // The reset email: our own words, and a link to the React page (not a Laravel page)
+        ResetPassword::toMailUsing(function (User $user, string $token) {
+            $link = config('app.frontend_url') . '/reset-password?token=' . $token . '&email=' . urlencode($user->email);
+            $minutes = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire');
+
+            return (new MailMessage)
+                ->subject('Reset your MI Studio password')
+                ->greeting('Hello ' . $user->name . ',')
+                ->line('We received a request to reset the password for your MI Studio account.')
+                ->action('Choose a new password', $link)
+                ->line("This link works for {$minutes} minutes and can be used once.")
+                ->line('If you did not ask for this, you can ignore this email. Your password will stay the same.')
+                ->salutation('The MI Studio team');
         });
 
         // Password reset: 5 a minute per connection, so nobody can flood someone's inbox

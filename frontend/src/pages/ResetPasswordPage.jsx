@@ -54,12 +54,11 @@ export default function ResetPasswordPage() {
       if (!err.response) setError('You seem to be offline. Check your connection and try again.')
       else if (err.response.status === 422) {
         const errs = err.response.data?.errors ?? {}
-        if (errs.password) setPasswordError(errs.password[0])
+        // The link was already used, is older than 60 minutes, or does not match the email
+        if (errs.token) setError(errs.token[0])
+        else if (errs.password) setPasswordError(errs.password[0])
         else if (errs.email) setError(errs.email[0])
         else setError('Please check the form and try again.')
-      } else if (err.response.status === 400) {
-        // The token has expired or was already used
-        setError('This link has expired or already been used. Please request a new one.')
       } else {
         setError('Something went wrong on our side. Please try again.')
       }
@@ -72,7 +71,7 @@ export default function ResetPasswordPage() {
     <AuthLayout
       image={loginPhoto}
       photo="[Black and white photo: a shop owner turning the sign to OPEN]"
-            quote={'\u201CEvery small business has a story worth telling.\u201D'}
+      quote={'\u201CEvery small business has a story worth telling.\u201D'}
       quoteLabel="The MI Studio promise"
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">

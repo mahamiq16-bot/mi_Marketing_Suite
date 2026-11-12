@@ -93,8 +93,8 @@ export default function HistoryPage() {
         </p>
       </div>
 
-      {/* Search */}
-      <form onSubmit={submitSearch} role="search" className="flex flex-wrap items-end gap-4">
+      {/* Search (solid box, so doodles stay behind it) */}
+      <form onSubmit={submitSearch} role="search" className="bg-paper border border-line p-5 flex flex-wrap items-end gap-4">
         <div className="flex-1 min-w-60 flex flex-col gap-1.5">
           <label htmlFor="history-search" className="eyebrow text-muted">
             Search your content
@@ -132,8 +132,8 @@ export default function HistoryPage() {
         ))}
       </div>
 
-      {/* The list */}
-      <section aria-label="Saved content" aria-busy={loading} className="border-t border-ink">
+      {/* The list (solid background) */}
+      <section aria-label="Saved content" aria-busy={loading} className="bg-paper border border-line border-t-ink px-5">
         {error && (
           <p role="alert" className="py-5 text-error">
             {error}

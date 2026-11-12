@@ -197,8 +197,8 @@ export default function SettingsPage() {
       </h1>
 
       <div className="flex flex-wrap gap-12 items-start">
-        {/* Account: the name can be changed here, the email is shown only */}
-        <section aria-labelledby="account-heading" className="flex-[1_1_220px] max-w-70 border-t border-ink pt-5 flex flex-col gap-4">
+        {/* Account: the name can be changed here, the email is shown only (solid box) */}
+        <section aria-labelledby="account-heading" className="flex-[1_1_220px] max-w-70 bg-paper border border-line border-t-ink p-5 flex flex-col gap-4">
           <h2 id="account-heading" className="eyebrow font-sans">
             Account
           </h2>
@@ -237,12 +237,12 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* Business profile: every tool reads this */}
+        {/* Business profile: every tool reads this (solid box) */}
         <form
           onSubmit={save}
           noValidate
           aria-labelledby="profile-heading"
-          className="flex-[999_1_520px] min-w-0 flex flex-col gap-7"
+          className="flex-[999_1_520px] min-w-0 bg-paper border border-line p-7 flex flex-col gap-7"
         >
           <div className="flex items-center gap-5 pb-6 border-b border-line">
             <div className="w-18 h-18 shrink-0 rounded-full border border-ink flex items-center justify-center font-serif italic text-[28px]">

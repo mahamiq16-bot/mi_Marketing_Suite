@@ -27,7 +27,7 @@ function getInitialTheme() {
     const saved = localStorage.getItem('mi-theme')
     if (saved === 'dark' || saved === 'light') return saved
   } catch {
-    // Storage can be blocked (private window); fall back to the computer's setting
+    // Browser storage is blocked, so fall back to the computer's own setting below
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -43,16 +43,24 @@ export default function AppLayout() {
     try {
       localStorage.setItem('mi-theme', theme)
     } catch {
-      // Storage can be blocked; the theme still works for this visit
+      // Browser storage is blocked, so the choice just won't be remembered
     }
   }, [theme])
 
-  // Load profile and apply industry theme
+  // Load profile and apply industry theme (colours and doodles).
+  // The theme belongs to the signed-in app only, so it is removed again when we leave it
+  // (log out, landing page, login pages). Otherwise the doodles would follow us to those pages.
   useEffect(() => {
+    let ignore = false
     api.get('/profiles').then(({ data }) => {
+      if (ignore) return
       const industry = data[0]?.industry ?? ''
       document.documentElement.setAttribute('data-industry', industrySlug(industry))
     }).catch(() => {})
+    return () => {
+      ignore = true
+      document.documentElement.removeAttribute('data-industry')
+    }
   }, [])
 
   function toggleTheme() {
@@ -76,8 +84,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Hidden when printing, so a printed certificate shows on its own */}
-      <header className="border-b border-line print:hidden">
+      <header className="border-b border-line">
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 md:px-12 py-5">
           <Link to="/dashboard" aria-label="MI Studio dashboard">
             <Logo variant="line" />

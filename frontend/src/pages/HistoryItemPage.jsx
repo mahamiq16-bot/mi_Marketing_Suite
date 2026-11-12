@@ -267,8 +267,8 @@ export default function HistoryItemPage() {
         </section>
       )}
 
-      {/* The content */}
-      <section aria-label="Content" className={`border border-line border-t-4 ${tool?.bar ?? 'border-t-ink'} p-6 md:p-8`}>
+      {/* The content (solid background, so doodles stay behind it) */}
+      <section aria-label="Content" className={`bg-paper border border-line border-t-4 ${tool?.bar ?? 'border-t-ink'} p-6 md:p-8`}>
         {editing ? (
           <div className="flex flex-col gap-4">
             {typeof draft !== 'string' ? (

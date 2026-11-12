@@ -159,7 +159,7 @@ export default function BudgetPage() {
 
       {/* Chart and the "what if" box */}
       <div className="flex flex-wrap gap-10 items-start">
-        <section aria-label="Your split" aria-busy={loading} className="flex-[2_1_480px] border border-ink p-7 flex flex-col gap-6">
+        <section aria-label="Your split" aria-busy={loading} className="flex-[2_1_480px] bg-paper border border-ink p-7 flex flex-col gap-6">
           <div className="flex justify-between items-baseline gap-4">
             <p className="eyebrow text-muted">{whatIf === null ? 'Your monthly budget' : 'If you spent'}</p>
             <p className="font-serif text-[34px] leading-none">{money(guide?.monthly_budget, currency)}</p>
@@ -237,10 +237,10 @@ export default function BudgetPage() {
         </form>
       </div>
 
-      {/* Ideas and free actions */}
+      {/* Ideas and free actions (solid boxes) */}
       {guide && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section aria-labelledby="ideas-heading" className="border-t border-ink pt-5 flex flex-col gap-3">
+          <section aria-labelledby="ideas-heading" className="bg-paper border border-line border-t-ink p-6 flex flex-col gap-3">
             <h2 id="ideas-heading" className="text-[28px] leading-tight">
               Ideas to <em>post</em>
             </h2>
@@ -252,7 +252,7 @@ export default function BudgetPage() {
               ))}
             </ul>
           </section>
-          <section aria-labelledby="free-heading" className="border-t border-ink pt-5 flex flex-col gap-3">
+          <section aria-labelledby="free-heading" className="bg-paper border border-line border-t-ink p-6 flex flex-col gap-3">
             <h2 id="free-heading" className="text-[28px] leading-tight">
               Free things to <em>do</em>
             </h2>
@@ -268,7 +268,7 @@ export default function BudgetPage() {
       )}
 
       {/* Where the numbers come from */}
-      {guide?.note && <p className="text-[13px] text-muted max-w-180 leading-relaxed">{guide.note}</p>}
+      {guide?.note && <p className="bg-paper px-4 py-3 text-[13px] text-muted max-w-180 leading-relaxed">{guide.note}</p>}
     </div>
   )
 }

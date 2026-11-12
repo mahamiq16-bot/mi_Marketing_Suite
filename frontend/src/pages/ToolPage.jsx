@@ -115,8 +115,8 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
       </div>
 
       <div className="flex flex-wrap gap-10 items-start">
-        {/* Left: the owner's request, the button and the tutor's note */}
-        <div className="flex-[1_1_300px] min-w-0 flex flex-col gap-6">
+        {/* Left: the owner's request, the button and the tutor's note (solid box, so doodles stay behind it) */}
+        <div className="flex-[1_1_300px] min-w-0 bg-paper border border-line p-6 flex flex-col gap-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="brief" className="eyebrow text-muted">
               What do you need this time? (optional)
@@ -154,11 +154,11 @@ export default function ToolPage({ contentType, num, name, title, intro, buttonL
           )}
         </div>
 
-        {/* Right: the preview card, with the tool's pastel bar on top */}
+        {/* Right: the preview card, with the tool's pastel bar on top (solid background) */}
         <section
           aria-labelledby="preview-heading"
           aria-busy={loading}
-          className={`flex-[999_1_520px] min-w-0 border border-line border-t-4 ${bar}`}
+          className={`flex-[999_1_520px] min-w-0 bg-paper border border-line border-t-4 ${bar}`}
         >
           <div className="flex flex-wrap justify-between items-center gap-3 px-7 py-5 border-b border-line">
             <h2 id="preview-heading" className="text-[30px] leading-none">

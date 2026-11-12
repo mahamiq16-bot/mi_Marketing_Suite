@@ -141,7 +141,7 @@ export default function Certificate({ name, level, lessonCount, date = new Date(
   return (
     <div className="@container w-full">
       <div
-        className="relative w-full aspect-[297/210] overflow-hidden"
+        className="relative w-full aspect-297/210 overflow-hidden"
         style={{
           background: `radial-gradient(ellipse at center, #FFFDF8 0%, ${PAPER} 55%, #F3ECDD 100%)`,
           color: INK,
@@ -162,7 +162,7 @@ export default function Certificate({ name, level, lessonCount, date = new Date(
         {/* Faint MI watermark */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center font-serif leading-none select-none text-[34cqw] tracking-[0.1em]"
+          className="absolute inset-0 flex items-center justify-center font-serif leading-none select-none text-[34cqw] tracking-widest"
           style={{ color: GOLD, opacity: 0.045 }}
         >
           MI
@@ -191,7 +191,7 @@ export default function Certificate({ name, level, lessonCount, date = new Date(
           </p>
 
           <p
-            className={`mt-[0.6cqw] min-w-[48cqw] max-w-[70cqw] px-[2cqw] pb-[0.6cqw] font-serif italic leading-tight border-b-[0.1cqw] break-words ${nameSize}`}
+            className={`mt-[0.6cqw] min-w-[48cqw] max-w-[70cqw] px-[2cqw] pb-[0.6cqw] font-serif italic leading-tight border-b-[0.1cqw] wrap-break-word ${nameSize}`}
             style={{ borderColor: GOLD }}
           >
             {name}

@@ -18,10 +18,75 @@ function errorMessage(err) {
 
 const BRIEF_LIMIT = 500
 
+// Where the business name can sit on the picture
+const POSITIONS = [
+  { id: 'bottom', label: 'Bottom' },
+  { id: 'center', label: 'Centre' },
+  { id: 'top', label: 'Top' },
+]
+
+// Draws the business name on top of the picture and returns the finished picture as a data URL.
+// The AI cannot spell reliably, so the name is added here, in the browser, and is always correct.
+async function addBrandName(src, name, position) {
+  const picture = new Image()
+  picture.src = src
+  await picture.decode()
+
+  // Make sure the site's serif font is ready before drawing with it
+  try {
+    await document.fonts.load('600 40px "Cormorant Garamond"')
+  } catch {
+    // The fallback font (Georgia) is used if this fails
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = picture.naturalWidth
+  canvas.height = picture.naturalHeight
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(picture, 0, 0)
+
+  const w = canvas.width
+  const h = canvas.height
+  const text = name.toUpperCase()
+
+  // Start big, then shrink until the name fits in 80% of the picture's width
+  let size = Math.round(w * 0.085)
+  ctx.font = `600 ${size}px "Cormorant Garamond", Georgia, serif`
+  ctx.letterSpacing = `${Math.round(size * 0.12)}px`
+  while (ctx.measureText(text).width > w * 0.8 && size > 12) {
+    size -= 2
+    ctx.font = `600 ${size}px "Cormorant Garamond", Georgia, serif`
+    ctx.letterSpacing = `${Math.round(size * 0.12)}px`
+  }
+
+  const y = position === 'top' ? h * 0.13 : position === 'center' ? h * 0.5 : h * 0.89
+
+  // A soft shade behind the name, so it can be read on any picture
+  const shade = ctx.createLinearGradient(0, y - size * 2, 0, y + size * 2)
+  shade.addColorStop(0, 'rgba(0,0,0,0)')
+  shade.addColorStop(0.5, 'rgba(0,0,0,0.38)')
+  shade.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = shade
+  ctx.fillRect(0, y - size * 2, w, size * 4)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#ffffff'
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'
+  ctx.shadowBlur = size * 0.2
+  // letterSpacing adds space after the last letter too, so nudge the name back to the middle
+  ctx.fillText(text, w / 2 + parseFloat(ctx.letterSpacing) / 2, y)
+
+  return canvas.toDataURL('image/jpeg', 0.92)
+}
+
 export default function ImagePage() {
   const [profile, setProfile]       = useState(null)
   const [brief, setBrief]           = useState('')
-  const [image, setImage]           = useState(null)   // data URL
+  const [image, setImage]           = useState(null)   // the picture from the AI (data URL)
+  const [showName, setShowName]     = useState(true)   // put the business name on the picture?
+  const [position, setPosition]     = useState('bottom')
+  const [branded, setBranded]       = useState(null)   // the picture with the name drawn on it
   const [loading, setLoading]       = useState(false)
   const [loadingLine, setLoadingLine] = useState(0)
   const [error, setError]           = useState('')
@@ -35,6 +100,25 @@ export default function ImagePage() {
     const timer = setInterval(() => setLoadingLine((l) => (l + 1) % LOADING_LINES.length), 2000)
     return () => clearInterval(timer)
   }, [loading])
+
+  // Draw the business name on the picture whenever the picture, the name or the position changes
+  useEffect(() => {
+    if (!image || !profile || !showName) return
+    let cancelled = false
+    addBrandName(image, profile.business_name, position)
+      .then((url) => {
+        if (!cancelled) setBranded({ source: image, url })
+      })
+      .catch(() => {
+        // If drawing fails, the plain picture stays on screen
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [image, profile, showName, position])
+
+  // What is shown and downloaded: the picture with the name on it, or the plain picture
+  const finished = image && showName && branded?.source === image ? branded.url : image
 
   async function generate() {
     if (brief.length > BRIEF_LIMIT) {
@@ -59,7 +143,7 @@ export default function ImagePage() {
 
   function download() {
     const a = document.createElement('a')
-    a.href = image
+    a.href = finished
     a.download = 'mi-studio-image.jpg'
     a.click()
   }
@@ -85,8 +169,8 @@ export default function ImagePage() {
       </div>
 
       <div className="flex flex-wrap gap-10 items-start">
-        {/* Left: brief + button */}
-        <div className="flex-[1_1_300px] min-w-0 flex flex-col gap-6">
+        {/* Left: brief + button (solid box, so doodles stay behind it) */}
+        <div className="flex-[1_1_300px] min-w-0 bg-paper border border-line p-6 flex flex-col gap-6">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="brief" className="eyebrow text-muted">
               What should the image show? (optional)
@@ -103,6 +187,35 @@ export default function ImagePage() {
               {brief.length} / {BRIEF_LIMIT} characters
             </p>
           </div>
+
+          <fieldset className="flex flex-col gap-2.5">
+            <legend className="eyebrow text-muted mb-1.5">Business name on the picture</legend>
+            <label className="flex items-center gap-2.5 text-[15px] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showName}
+                onChange={(e) => setShowName(e.target.checked)}
+                className="w-4 h-4 accent-ink"
+              />
+              Add {profile ? profile.business_name : 'my business name'} to the picture
+            </label>
+            {showName && (
+              <div className="flex gap-5 text-[14px]">
+                {POSITIONS.map((p) => (
+                  <label key={p.id} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="name-position"
+                      checked={position === p.id}
+                      onChange={() => setPosition(p.id)}
+                      className="accent-ink"
+                    />
+                    {p.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
 
           <Button onClick={generate} disabled={!profile || loading} fullWidth>
             {loading ? LOADING_LINES[loadingLine] : image ? 'Generate another' : 'Generate image'}
@@ -123,15 +236,15 @@ export default function ImagePage() {
           )}
         </div>
 
-        {/* Right: image preview */}
+        {/* Right: image preview (solid background) */}
         <section
           aria-labelledby="preview-heading"
           aria-busy={loading}
-          className="flex-[999_1_520px] min-w-0 border border-line border-t-4 border-t-ink"
+          className="flex-[999_1_520px] min-w-0 bg-paper border border-line border-t-4 border-t-ink"
         >
           <div className="flex flex-wrap justify-between items-center gap-3 px-7 py-5 border-b border-line">
             <h2 id="preview-heading" className="text-[30px] leading-none">Your image</h2>
-            {image && !loading && (
+            {finished && !loading && (
               <button
                 onClick={download}
                 className="eyebrow text-muted hover:text-ink underline underline-offset-4"
@@ -146,7 +259,7 @@ export default function ImagePage() {
               <p className="py-10 text-muted">{LOADING_LINES[loadingLine]}</p>
             ) : image ? (
               <img
-                src={image}
+                src={finished}
                 alt="AI-generated marketing image for your business"
                 className="w-full h-auto block"
               />

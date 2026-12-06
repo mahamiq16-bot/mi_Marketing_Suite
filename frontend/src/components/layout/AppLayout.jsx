@@ -84,7 +84,8 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-line">
+      {/* Solid header: the paper colour hides the doodle pattern behind it */}
+      <header className="border-b border-line" style={{ background: 'var(--color-paper)' }}>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 md:px-12 py-5">
           <Link to="/dashboard" aria-label="MI Studio dashboard">
             <Logo variant="line" />

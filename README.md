@@ -100,3 +100,6 @@ Generate live samples of all 5 text content types (uses a little API quota):
 php artisan ai:samples
 ```
 
+## Documentation
+
+- [API reference](docs/API.md): every endpoint, its inputs, responses, errors and rate limits.

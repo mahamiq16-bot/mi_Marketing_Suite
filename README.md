@@ -44,11 +44,28 @@ mi_Marketing_Suite/
 PHP 8.2 or newer, Composer, Node.js, Git, and XAMPP (only MySQL is used).
 
 ### 2. Database
-Start **MySQL** in the XAMPP Control Panel, then create two empty databases in phpMyAdmin (`http://localhost/phpmyadmin`):
-- `mi_marketing_suite` for the app
-- `marketing_suite_test` for the automated tests
+Start **MySQL** in the XAMPP Control Panel, then choose one option.
+
+**Option A: with the sample data (submitted zip).** The zip has a full database export, `mi_marketing_suite.sql`, next to this README. 
+In phpMyAdmin (`http://localhost/phpmyadmin`), open **Import**, choose the file and click **Import**. It creates the `mi_marketing_suite` database, its tables and its data.
+
+**Option B: empty database (GitHub copy).** Create an empty database named `mi_marketing_suite` in phpMyAdmin. 
+The tables are created in step 3.
+
+To run the automated tests, also create an empty database named `marketing_suite_test`.
 
 ### 3. Backend
+The submitted zip already includes `backend/.env`. Set `DB_USERNAME` and `DB_PASSWORD` in it to match your own MySQL 
+(XAMPP's default is `root` with an empty password).
+
+With Option A:
+```powershell
+cd backend
+composer install
+php artisan serve
+```
+
+With Option B:
 ```powershell
 cd backend
 composer install
@@ -57,7 +74,6 @@ php artisan key:generate
 php artisan migrate --seed
 php artisan serve
 ```
-The API runs at `http://127.0.0.1:8000/api`. Check it with `http://127.0.0.1:8000/api/ping`.
 
 ### 4. Frontend
 In a second terminal:
@@ -84,8 +100,7 @@ All AI settings are in `backend/.env` (see `.env.example` for the full list).
 | `MAIL_*` | Mail settings. The default `log` writes reset emails to the log file; use SMTP to send real emails |
 
 Rate limits per user: 10 generations a minute and 100 a day; 5 images a minute and 20 a day.
-
-Never commit `.env`. It is listed in `.gitignore`.
+Never commit `.env` or the database export to GitHub. `.env` is listed in `.gitignore`; both files are only in the submitted zip.
 
 ## Tests
 
